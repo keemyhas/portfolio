@@ -2261,6 +2261,87 @@ html.no-js .site-nav__toggle {
   border-radius: 4px;
 }
 
+.about__cv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 0.9rem;
+  margin-top: clamp(1.6rem, 2.8vw, 2rem);
+}
+
+.about__cv-label {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #8f959a;
+}
+
+.about__cv-note {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #a7acb0;
+}
+
+.about__cv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid rgba(103, 224, 192, 0.5);
+  border-radius: 999px;
+  background: rgba(103, 224, 192, 0.09);
+  color: #8fedd3;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms var(--ease);
+}
+
+.about__cv-icon {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.about__cv-arrow {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  transition: transform 180ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about__cv-link:hover {
+    background: #67e0c0;
+    border-color: #67e0c0;
+    color: #04110d;
+    transform: translateY(-2px);
+  }
+
+  .about__cv-link:hover .about__cv-arrow {
+    transform: translate(2px, -2px);
+  }
+}
+
+.about__cv-link:focus-visible {
+  outline: 3px solid #67e0c0;
+  outline-offset: 3px;
+}
+
 .about__elsewhere {
   display: flex;
   flex-wrap: wrap;
@@ -3009,6 +3090,8 @@ html.no-js .site-nav__toggle {
   .site-nav__toggle-icon i,
   .site-nav__link::after,
   .social-link,
+  .about__cv-link,
+  .about__cv-arrow,
   .cta-pill,
   .cta-pill svg,
   .faq__icon,
@@ -3020,6 +3103,8 @@ html.no-js .site-nav__toggle {
   }
 
   .social-link:hover,
+  .about__cv-link:hover,
+  .about__cv-link:hover .about__cv-arrow,
   .cta-pill:hover,
   .cta-pill:hover svg,
   .faq__cta:hover svg,
