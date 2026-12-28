@@ -98,6 +98,12 @@ CMS publish status panel. It runs the personal GitHub Actions TOTP flow above
 and adds the first-party traffic counter, dynamic `robots.txt` / `sitemap.xml`
 and pretty routes:
 
+> The **Cloudflare Workers and Pages** GitHub App must list
+> `keemyhas/portfolio` under its repository access (GitHub -> Settings ->
+> Applications -> Installed GitHub Apps -> Configure). If the repo is missing
+> there, the Cloudflare Builds page shows "disconnected from your Git account"
+> and pushes do not trigger builds.
+
 | Path | Served |
 | --- | --- |
 | `/` | public portfolio |
