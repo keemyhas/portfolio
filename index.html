@@ -8,14 +8,13 @@
   <link rel="canonical" href="/">
   <meta name="page-type" content="service">
   <meta name="site-kind" content="other">
-  <meta name="theme-color" content="#0d131a">
+  <meta name="theme-color" content="#1b242e">
   <meta property="og:title" content="Dr. Hassan A. A. | Medical Officer, Clinical Innovator, Founder">
   <meta property="og:description" content="Calmer, safer clinical systems, built where medicine meets software.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
   <link rel="preload" href="assets/fonts/sora-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/intro.webm" as="video" type="video/webm">
   <script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="styles.css">
   <script type="application/ld+json">
@@ -134,7 +133,7 @@
       <div class="hero__figure">
         <div class="hero__poses">
           <!-- Final pose. It is also the last frame of the intro film, so the handoff is seamless. -->
-          <img class="portrait" src="assets/dr-hassan-portrait.webp" width="720" height="1166" alt="Dr. Hassan A. A. in a navy suit holding a red pill and a blue pill" decoding="async">
+          <img class="portrait" src="assets/dr-hassan-portrait.webp" width="720" height="1166" alt="Dr. Hassan A. A. in a navy suit holding a red pill and a blue pill" fetchpriority="high" decoding="async">
           <!-- The Turn: starts with his back to us while the camera orbits around to face him,
                arms folded, then he opens his hands to reveal the red and blue pills. Transparent
                WebM; plays only when the browser supports its alpha channel (see script below). -->
@@ -196,9 +195,9 @@
           </filter>
           <!-- Body shading: a soft top-left light falling to a deep ink shadow. -->
           <linearGradient id="ink-body" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#1b2635"/>
-            <stop offset="0.52" stop-color="#0e1621"/>
-            <stop offset="1" stop-color="#070c13"/>
+            <stop offset="0" stop-color="#2f3a48"/>
+            <stop offset="0.52" stop-color="#222c38"/>
+            <stop offset="1" stop-color="#18202a"/>
           </linearGradient>
         </defs>
       </svg>
@@ -219,7 +218,8 @@
                 <div><dt>Year</dt><dd>2026</dd></div>
               </dl>
               <a class="project__link" href="https://synapseems.com.ng" target="_blank" rel="noopener">
-                <span>synapseems.com.ng</span>
+                <span class="project__link-label">synapseems.com.ng</span>
+                <span class="project__link-ext sr-only"> (opens in a new tab)</span>
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M 5.5 14.5 L 14.5 5.5 M 7 5.5 H 14.5 V 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
             </footer>
@@ -231,9 +231,9 @@
                  runs around the frame edge and pours inside, half filling the vessel before
                  the picture appears. -->
             <svg class="project__liquid" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <g filter="url(#goo-liquid)" fill="#0b1220">
+              <g filter="url(#goo-liquid)" fill="#1b242e">
                 <g class="liquid-ring">
-                  <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#0b1220" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+                  <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#1b242e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
                   <g class="ring-blobs">
                     <circle class="ring-blob" data-f="0.07" data-r="11" data-amp="2.4" cx="674.9" cy="300.0" r="11"/>
                     <circle class="ring-blob" data-f="0.22" data-r="13" data-amp="2.8" cx="265.4" cy="300.0" r="13"/>
@@ -309,8 +309,8 @@
                  around the whole frame. Hidden until the motion script drives them
                  (the frame defaults to visible). -->
             <svg class="project__splash" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <path class="liquid-frame" fill="#0b1220" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
-              <g filter="url(#goo-splash)" fill="#0b1220">
+              <path class="liquid-frame" fill="#1b242e" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
+              <g filter="url(#goo-splash)" fill="#1b242e">
                 <g class="liquid-splash">
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
@@ -347,9 +347,9 @@
           </filter>
           <!-- White ink body shading: a bright top-left falling to a cool grey shadow. -->
           <linearGradient id="ink-body-2" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#ffffff"/>
-            <stop offset="0.52" stop-color="#f0eee8"/>
-            <stop offset="1" stop-color="#c2c5c8"/>
+            <stop offset="0" stop-color="#f4efe5"/>
+            <stop offset="0.52" stop-color="#e7e1d5"/>
+            <stop offset="1" stop-color="#c9c2b5"/>
           </linearGradient>
         </defs>
       </svg>
@@ -370,7 +370,8 @@
                 <div><dt>Year</dt><dd>2026</dd></div>
               </dl>
               <a class="project__link" href="https://goldbrand.com.ng" target="_blank" rel="noopener">
-                <span>goldbrand.com.ng</span>
+                <span class="project__link-label">goldbrand.com.ng</span>
+                <span class="project__link-ext sr-only"> (opens in a new tab)</span>
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M 5.5 14.5 L 14.5 5.5 M 7 5.5 H 14.5 V 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
             </footer>
@@ -386,9 +387,9 @@
                    left of the stage (the opposing side), while the frame and picture
                    stay where they are. -->
               <g transform="translate(1000 0) scale(-1 1)">
-                <g filter="url(#goo-liquid-2)" fill="#f4f1ea">
+                <g filter="url(#goo-liquid-2)" fill="#e9e3d7">
                   <g class="liquid-ring">
-                    <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#f4f1ea" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+                    <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#e9e3d7" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
                     <g class="ring-blobs">
                       <circle class="ring-blob" data-f="0.07" data-r="11" data-amp="2.4" cx="674.9" cy="300.0" r="11"/>
                       <circle class="ring-blob" data-f="0.22" data-r="13" data-amp="2.8" cx="265.4" cy="300.0" r="13"/>
@@ -461,8 +462,8 @@
                  around the whole frame. Hidden until the motion script drives them
                  (the frame defaults to visible). -->
             <svg class="project__splash" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <path class="liquid-frame" fill="#f4f1ea" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
-              <g filter="url(#goo-splash-2)" fill="#f4f1ea">
+              <path class="liquid-frame" fill="#e9e3d7" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
+              <g filter="url(#goo-splash-2)" fill="#e9e3d7">
                 <g class="liquid-splash">
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
@@ -499,9 +500,9 @@
           </filter>
           <!-- Body shading: a soft top-left light falling to a deep ink shadow. -->
           <linearGradient id="ink-body-3" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#1b2635"/>
-            <stop offset="0.52" stop-color="#0e1621"/>
-            <stop offset="1" stop-color="#070c13"/>
+            <stop offset="0" stop-color="#2f3a48"/>
+            <stop offset="0.52" stop-color="#222c38"/>
+            <stop offset="1" stop-color="#18202a"/>
           </linearGradient>
         </defs>
       </svg>
@@ -522,7 +523,8 @@
                 <div><dt>Year</dt><dd>2026</dd></div>
               </dl>
               <a class="project__link" href="https://github.com/keemyhas/Digi-Brain" target="_blank" rel="noopener">
-                <span>github.com/keemyhas/Digi-Brain</span>
+                <span class="project__link-label"><span class="project__link-full">github.com/keemyhas/Digi-Brain</span><span class="project__link-short">DigiBrain on GitHub</span></span>
+                <span class="project__link-ext sr-only"> (opens in a new tab)</span>
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M 5.5 14.5 L 14.5 5.5 M 7 5.5 H 14.5 V 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
             </footer>
@@ -534,9 +536,9 @@
                  runs around the frame edge and pours inside, half filling the vessel before
                  the picture appears. -->
             <svg class="project__liquid" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <g filter="url(#goo-liquid-3)" fill="#0b1220">
+              <g filter="url(#goo-liquid-3)" fill="#1b242e">
                 <g class="liquid-ring">
-                  <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#0b1220" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+                  <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#1b242e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
                   <g class="ring-blobs">
                     <circle class="ring-blob" data-f="0.07" data-r="11" data-amp="2.4" cx="674.9" cy="300.0" r="11"/>
                     <circle class="ring-blob" data-f="0.22" data-r="13" data-amp="2.8" cx="265.4" cy="300.0" r="13"/>
@@ -604,7 +606,7 @@
                       <path d="M 50 22 C 42 13 27 12 19 21 C 11 30 12 42 18 48 C 10 55 11 68 20 75 C 26 83 42 85 50 76"/>
                       <path d="M 50 22 C 58 13 73 12 81 21 C 89 30 88 42 82 48 C 90 55 89 68 80 75 C 74 83 58 85 50 76"/>
                     </g>
-                    <g fill="#1f5ed6">
+                    <g fill="#3d66ad">
                       <circle cx="34" cy="33" r="5"/>
                       <circle cx="64" cy="43" r="5"/>
                       <circle cx="37" cy="63" r="5"/>
@@ -623,8 +625,8 @@
                  around the whole frame. Hidden until the motion script drives them
                  (the frame defaults to visible). -->
             <svg class="project__splash" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <path class="liquid-frame" fill="#0b1220" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
-              <g filter="url(#goo-splash-3)" fill="#0b1220">
+              <path class="liquid-frame" fill="#1b242e" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
+              <g filter="url(#goo-splash-3)" fill="#1b242e">
                 <g class="liquid-splash">
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
@@ -661,9 +663,9 @@
           </filter>
           <!-- White ink body shading: a bright top-left falling to a cool grey shadow. -->
           <linearGradient id="ink-body-4" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#ffffff"/>
-            <stop offset="0.52" stop-color="#f0eee8"/>
-            <stop offset="1" stop-color="#c2c5c8"/>
+            <stop offset="0" stop-color="#f4efe5"/>
+            <stop offset="0.52" stop-color="#e7e1d5"/>
+            <stop offset="1" stop-color="#c9c2b5"/>
           </linearGradient>
         </defs>
       </svg>
@@ -684,7 +686,8 @@
                 <div><dt>Year</dt><dd>2026</dd></div>
               </dl>
               <a class="project__link" href="https://github.com/keemyhas/krita-mcp-animator" target="_blank" rel="noopener">
-                <span>github.com/keemyhas/krita-mcp-animator</span>
+                <span class="project__link-label"><span class="project__link-full">github.com/keemyhas/krita-mcp-animator</span><span class="project__link-short">Krita MCP on GitHub</span></span>
+                <span class="project__link-ext sr-only"> (opens in a new tab)</span>
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M 5.5 14.5 L 14.5 5.5 M 7 5.5 H 14.5 V 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
             </footer>
@@ -700,9 +703,9 @@
                    left of the stage (the opposing side), while the frame and picture
                    stay where they are. -->
               <g transform="translate(1000 0) scale(-1 1)">
-                <g filter="url(#goo-liquid-4)" fill="#f4f1ea">
+                <g filter="url(#goo-liquid-4)" fill="#e9e3d7">
                   <g class="liquid-ring">
-                    <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#f4f1ea" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+                    <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#e9e3d7" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
                     <g class="ring-blobs">
                       <circle class="ring-blob" data-f="0.07" data-r="11" data-amp="2.4" cx="674.9" cy="300.0" r="11"/>
                       <circle class="ring-blob" data-f="0.22" data-r="13" data-amp="2.8" cx="265.4" cy="300.0" r="13"/>
@@ -775,8 +778,8 @@
                  around the whole frame. Hidden until the motion script drives them
                  (the frame defaults to visible). -->
             <svg class="project__splash" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <path class="liquid-frame" fill="#f4f1ea" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
-              <g filter="url(#goo-splash-4)" fill="#f4f1ea">
+              <path class="liquid-frame" fill="#e9e3d7" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
+              <g filter="url(#goo-splash-4)" fill="#e9e3d7">
                 <g class="liquid-splash">
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
@@ -813,9 +816,9 @@
           </filter>
           <!-- Body shading: a soft top-left light falling to a deep ink shadow. -->
           <linearGradient id="ink-body-5" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#1b2635"/>
-            <stop offset="0.52" stop-color="#0e1621"/>
-            <stop offset="1" stop-color="#070c13"/>
+            <stop offset="0" stop-color="#2f3a48"/>
+            <stop offset="0.52" stop-color="#222c38"/>
+            <stop offset="1" stop-color="#18202a"/>
           </linearGradient>
         </defs>
       </svg>
@@ -838,7 +841,7 @@
               <!-- No public site for this internal system: the pill opens a pre-addressed
                    email to the contact address so visitors can ask for more. -->
               <a class="project__link" href="mailto:abdulhakzcool@gmail.com?subject=Hello%20Dr.%20Hassan">
-                <span>Find out more</span>
+                <span class="project__link-label">Find out more</span>
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M 5.5 14.5 L 14.5 5.5 M 7 5.5 H 14.5 V 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
             </footer>
@@ -850,9 +853,9 @@
                  runs around the frame edge and pours inside, half filling the vessel before
                  the picture appears. -->
             <svg class="project__liquid" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <g filter="url(#goo-liquid-5)" fill="#0b1220">
+              <g filter="url(#goo-liquid-5)" fill="#1b242e">
                 <g class="liquid-ring">
-                  <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#0b1220" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+                  <path class="ring-path" d="M 866 300 H 96 A 28 28 0 0 0 68 328 V 797 A 28 28 0 0 0 96 825 H 904 A 28 28 0 0 0 932 797 V 328 A 28 28 0 0 0 904 300 H 866" fill="none" stroke="#1b242e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
                   <g class="ring-blobs">
                     <circle class="ring-blob" data-f="0.07" data-r="11" data-amp="2.4" cx="674.9" cy="300.0" r="11"/>
                     <circle class="ring-blob" data-f="0.22" data-r="13" data-amp="2.8" cx="265.4" cy="300.0" r="13"/>
@@ -940,8 +943,8 @@
                  around the whole frame. Hidden until the motion script drives them
                  (the frame defaults to visible). -->
             <svg class="project__splash" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-              <path class="liquid-frame" fill="#0b1220" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
-              <g filter="url(#goo-splash-5)" fill="#0b1220">
+              <path class="liquid-frame" fill="#1b242e" fill-rule="evenodd" d="M 96 290 H 904 A 38 38 0 0 1 942 328 V 797 A 38 38 0 0 1 904 835 H 96 A 38 38 0 0 1 58 797 V 328 A 38 38 0 0 1 96 290 Z M 96 320 H 904 A 8 8 0 0 1 912 328 V 797 A 8 8 0 0 1 904 805 H 96 A 8 8 0 0 1 88 797 V 328 A 8 8 0 0 1 96 320 Z"/>
+              <g filter="url(#goo-splash-5)" fill="#1b242e">
                 <g class="liquid-splash">
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
                   <ellipse class="splash-pool" cx="0" cy="0" rx="0" ry="0"/>
@@ -979,7 +982,6 @@
 
           <div class="about__body">
             <header class="about__head reveal-up">
-              <p class="kicker">About</p>
               <h2 class="about__title" id="about-title">The doctor behind the systems.</h2>
             </header>
 
@@ -1043,7 +1045,6 @@
       <div class="faq__inner">
         <div class="faq__grid">
           <div class="faq__intro reveal-up">
-            <p class="kicker">FAQ</p>
             <h2 class="faq__title" id="faq-title">Questions, answered.</h2>
             <p class="faq__lede">The things people usually ask before we work together. If your question is not here, ask me directly.</p>
             <a class="faq__cta" href="mailto:abdulhakzcool@gmail.com?subject=Hello%20Dr.%20Hassan">
@@ -1124,7 +1125,6 @@
     <div class="site-footer__inner">
       <div class="site-footer__cta">
         <div class="site-footer__cta-main reveal-up">
-          <p class="kicker">Contact</p>
           <h2 class="site-footer__title" id="contact-title">Let's build the thing that should already exist.</h2>
         </div>
         <div class="site-footer__cta-side reveal-up" style="--reveal-delay: 90ms;">
@@ -1222,7 +1222,9 @@
           <p>&copy; 2026 Dr. Hassan A. A. All rights reserved.</p>
           <p class="site-footer__base-note">Physician &amp; systems builder, Nigeria</p>
         </div>
-        <a class="site-footer__back" href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>
+        <a class="site-footer__back" href="#top">Back to top
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M 10 16 V 4 M 5.5 8.5 L 10 4 L 14.5 8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
       </div>
     </div>
   </footer>

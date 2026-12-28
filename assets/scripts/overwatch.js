@@ -748,12 +748,11 @@
         '<div class="adm-card">' +
           '<div class="adm-card__head"><h3 class="adm-card__title">' + ico('user') + 'Contact &amp; footer</h3></div>' +
           '<div class="adm-formgrid">' +
-            '<label class="adm-field"><span class="adm-label">Eyebrow</span><input class="adm-input" data-bind="links.contact.kicker" value="' + esc(contact.kicker) + '"></label>' +
             '<label class="adm-field"><span class="adm-label">Button label</span><input class="adm-input" data-bind="links.contact.buttonLabel" value="' + esc(contact.buttonLabel) + '"></label>' +
+            '<label class="adm-field"><span class="adm-label">Button link</span><input class="adm-input" data-bind="links.contact.buttonHref" value="' + esc(contact.buttonHref) + '"></label>' +
             '<label class="adm-field adm-field--span2"><span class="adm-label">Heading</span><input class="adm-input" data-bind="links.contact.title" value="' + esc(contact.title) + '"></label>' +
             '<label class="adm-field adm-field--span2"><span class="adm-label">Blurb</span><textarea class="adm-textarea" rows="3" data-bind="links.contact.blurb">' + esc(contact.blurb) + '</textarea></label>' +
-            '<label class="adm-field"><span class="adm-label">Button link</span><input class="adm-input" data-bind="links.contact.buttonHref" value="' + esc(contact.buttonHref) + '"></label>' +
-            '<label class="adm-field"><span class="adm-label">Contact email (structured data)</span><input class="adm-input" data-bind="links.contact.email" value="' + esc(contact.email) + '"></label>' +
+            '<label class="adm-field adm-field--span2"><span class="adm-label">Contact email (structured data)</span><input class="adm-input" data-bind="links.contact.email" value="' + esc(contact.email) + '"></label>' +
             '<label class="adm-field adm-field--span2"><span class="adm-label">Footer tagline</span><input class="adm-input" data-bind="links.contact.tagline" value="' + esc(contact.tagline) + '"></label>' +
             '<label class="adm-field"><span class="adm-label">Synapse link label</span><input class="adm-input" data-bind="links.synapse.label" value="' + esc(links.synapse.label) + '"></label>' +
             '<label class="adm-field"><span class="adm-label">Synapse link URL</span><input class="adm-input" data-bind="links.synapse.href" value="' + esc(links.synapse.href) + '"></label>' +
@@ -898,6 +897,7 @@
         '<label class="adm-field"><span class="adm-label">Year</span><input class="adm-input" data-mbind="year" value="' + esc(p.year) + '"></label>' +
         '<label class="adm-field"><span class="adm-label">Link label</span><input class="adm-input" data-mbind="linkLabel" value="' + esc(p.linkLabel) + '"></label>' +
         '<label class="adm-field adm-field--span2"><span class="adm-label">Link URL</span><input class="adm-input" data-mbind="linkHref" value="' + esc(p.linkHref) + '" placeholder="https://… or mailto:…"></label>' +
+        '<label class="adm-field adm-field--span2"><span class="adm-label">Short label (narrow phones)</span><input class="adm-input" data-mbind="shortLabel" value="' + esc(p.shortLabel || '') + '" placeholder="Optional. Shown instead of the link label under 440px."></label>' +
       '</div>';
     var foot = '<span class="adm-help" style="margin:0">Slot ' + esc(p.index || '') + ' · saved to draft</span>' +
       '<div class="adm-actions"><button type="button" class="adm-btn adm-btn--quiet" data-maction="close">Cancel</button>' +
@@ -990,7 +990,7 @@
     var d = m.data;
     if (!String(d.title || '').trim()) { A.toast('Project title cannot be empty.', 'err'); return; }
     var p = state.content.projects[m.idx];
-    ['title', 'lede', 'role', 'field', 'year', 'linkLabel', 'linkHref', 'coverImage'].forEach(function (k) {
+    ['title', 'lede', 'role', 'field', 'year', 'linkLabel', 'linkHref', 'shortLabel', 'coverImage'].forEach(function (k) {
       p[k] = String(d[k] == null ? '' : d[k]).trim();
     });
     if (!p.linkHref) p.linkHref = '#';

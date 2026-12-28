@@ -34,6 +34,7 @@ window.PORTFOLIO_CONTENT = {
       "field": "AI Developer Tooling",
       "year": "2026",
       "linkLabel": "github.com/keemyhas/Digi-Brain",
+      "shortLabel": "DigiBrain on GitHub",
       "linkHref": "https://github.com/keemyhas/Digi-Brain",
       "coverImage": ""
     },
@@ -46,6 +47,7 @@ window.PORTFOLIO_CONTENT = {
       "field": "AI Creative Tooling",
       "year": "2026",
       "linkLabel": "github.com/keemyhas/krita-mcp-animator",
+      "shortLabel": "Krita MCP on GitHub",
       "linkHref": "https://github.com/keemyhas/krita-mcp-animator",
       "coverImage": ""
     },
@@ -173,7 +175,6 @@ window.PORTFOLIO_CONTENT = {
       "href": "https://synapseems.com.ng"
     },
     "contact": {
-      "kicker": "Contact",
       "title": "Let's build the thing that should already exist.",
       "blurb": "Have a product, a clinical system or an idea that needs a builder who understands the ward? Tell me what you are making and where it hurts.",
       "buttonLabel": "Email me",

@@ -82,8 +82,27 @@
         link.removeAttribute('target');
         link.removeAttribute('rel');
       }
-      var label = link.querySelector('span');
-      if (label) label.textContent = p.linkLabel || href;
+      var label = link.querySelector('.project__link-label');
+      if (label) {
+        var full = p.linkLabel || href;
+        if (p.shortLabel) {
+          label.innerHTML = '<span class="project__link-full">' + esc(full) +
+            '</span><span class="project__link-short">' + esc(p.shortLabel) + '</span>';
+        } else {
+          label.textContent = full;
+        }
+      }
+      var extHint = link.querySelector('.project__link-ext');
+      if (isExternal(href)) {
+        if (!extHint) {
+          extHint = document.createElement('span');
+          extHint.className = 'project__link-ext sr-only';
+          link.appendChild(extHint);
+        }
+        extHint.textContent = ' (opens in a new tab)';
+      } else if (extHint) {
+        extHint.parentNode.removeChild(extHint);
+      }
     }
 
     if (p.coverImage) {
@@ -180,7 +199,6 @@
   }
 
   var contact = links.contact || {};
-  setText('.site-footer .kicker', contact.kicker);
   setText('.site-footer__title', contact.title);
   setText('.site-footer__blurb', contact.blurb);
   setText('.site-footer__brand p', contact.tagline);
