@@ -69,12 +69,16 @@ automatically once the workflow file is present on the default branch.
   `localStorage`; **Publish changes** commits `content.json` plus uploaded
   images under `assets/uploads/...` to `keemyhas/portfolio` (`main`) through
   the GitHub Contents API.
-- The publish status panel polls `/version.json` until the live commit matches
-  the new commit.
+- The Worker at **https://portfolio.abdulhakzcool.workers.dev/** is connected to
+  `keemyhas/portfolio` through **Cloudflare Workers Builds** (production branch
+  `main`, build command `npm run build`, deploy command `npx wrangler deploy`),
+  so every CMS publish triggers a new build and deploy automatically. The
+  publish status panel polls `/version.json` until the live commit matches the
+  new commit.
 - On **GitHub Pages**, the live site is the built `dist/` copied to
-  `keemyhas/keemyhas.github.io`. After a CMS publish, refresh Pages by building
-  (`npm run build`) and updating that repository, or connect the repo to
-  Cloudflare Workers Builds (below) so every push deploys automatically.
+  `keemyhas/keemyhas.github.io`. That mirror is updated separately by building
+  (`npm run build`) and updating that repository; the Cloudflare Worker is the
+  primary live site.
 - `scripts/build.mjs` copies the site into `dist/`, regenerates
   `assets/scripts/content-data.js` from `content.json`, writes
   `seo-audit.json` and stamps `version.json` with the commit SHA
@@ -84,11 +88,15 @@ automatically once the workflow file is present on the default branch.
 ## 3. Cloudflare Worker (live traffic + pretty routes)
 
 A live Worker is deployed at **https://portfolio.abdulhakzcool.workers.dev/**
-(account `Abdulhakzcool@gmail.com's Account`, worker name `portfolio`). It was
-deployed manually with `npm run build` followed by `npx wrangler deploy` from
-this folder using the logged-in Wrangler CLI. It runs the personal GitHub
-Actions TOTP flow above and adds the first-party traffic counter, dynamic
-`robots.txt` / `sitemap.xml` and pretty routes:
+(account `Abdulhakzcool@gmail.com's Account`, worker name `portfolio`). It is
+connected to `keemyhas/portfolio` via **Cloudflare Workers Builds**:
+production branch `main`, root directory `/`, build command `npm run build`,
+deploy command `npx wrangler deploy`, preview builds disabled. Every push to
+`main` builds and deploys automatically, and Workers Builds injects
+`WORKERS_CI_COMMIT_SHA` so `version.json` carries the deployed commit for the
+CMS publish status panel. It runs the personal GitHub Actions TOTP flow above
+and adds the first-party traffic counter, dynamic `robots.txt` / `sitemap.xml`
+and pretty routes:
 
 | Path | Served |
 | --- | --- |
@@ -105,18 +113,15 @@ form (`/overwatch.html` -> `/overwatch`), so pages are linked as
 `overwatch.html` / `seo.html` for GitHub Pages compatibility while the Worker
 serves the pretty URLs.
 
-To redeploy after source changes:
+To redeploy manually (rarely needed, since pushes deploy automatically):
 
 ```powershell
 npm run build
 npx wrangler deploy
 ```
 
-Or connect `keemyhas/portfolio` in Cloudflare Workers Builds (build command
-`npm run build`, deploy command `npx wrangler deploy`) so every push deploys
-automatically and `version.json` carries the commit SHA for the CMS publish
-status panel. No Worker secret is required; sign-in still goes through the
-GitHub Actions workflow.
+No Worker secret is required; sign-in still goes through the GitHub Actions
+workflow.
 
 Optional: set a build variable `SITE_ORIGIN` (for example
 `https://your-domain.example`) if you also want static `robots.txt` and
