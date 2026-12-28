@@ -1,0 +1,11 @@
+{
+  "name": "dr-hassan-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Portfolio of Dr. Hassan A. A. with Overwatch CMS, SEO analytics and a Cloudflare Worker.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}

@@ -1,0 +1,31 @@
+# Dr. Hassan A. A. — The Dev Doctor
+
+> Physician, founder and lead systems architect building calmer, safer clinical systems where medicine meets software.
+
+Dr. Hassan A. A. is a practicing physician and systems builder based in Nigeria. He founded Synapse EMS, an offline-first hospital operating system, and builds AI developer and creative tooling, brand and web products, and operations software.
+
+## Projects
+- **Synapse EMS** — Offline-first hospital operating system: records, wards, pharmacy, lab and billing in 24 interconnected modules, encrypted at rest and running with or without the internet. https://synapseems.com.ng
+- **GoldBrand** — Nigerian fashion and workwear house: corporate uniforms, hospital scrubs, chef and hospitality wear, industrial coveralls and ready-to-wear. https://goldbrand.com.ng
+- **DigiBrain** — Local-first operating memory framework for developers who pair-program with AI agents. https://github.com/keemyhas/Digi-Brain
+- **Krita MCP** — Zero-dependency MCP server, Krita bridge plugin and Agent Skill for AI-driven 2D illustration, rigging and frame-by-frame animation. https://github.com/keemyhas/krita-mcp-animator
+- **ForgeLedger** — Operations and finance ERP for manufacturing companies: factory output, inventory, POS sales, supply chain, HR and Nigerian payroll.
+
+## About
+- Based in Nigeria
+- Role: Physician, founder and lead systems architect, Synapse EMS
+- Focus: Clinical systems, AI developer and creative tooling, web and operations software
+- Open source: https://github.com/keemyhas
+
+## Contact
+- Email: abdulhakzcool@gmail.com
+- LinkedIn: https://www.linkedin.com/in/abdulhakeem-hassan-36298129b
+- X: https://x.com/keemyhas
+- GitHub: https://github.com/keemyhas
+- WhatsApp: https://wa.me/+2349033230220
+
+## Page Sections
+- Work: /#synapse
+- About: /#about
+- FAQ: /#faq
+- Contact: /#contact
