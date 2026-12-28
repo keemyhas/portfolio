@@ -253,7 +253,10 @@
     state.statsLoading = true;
     state.statsError = '';
     renderLive();
-    fetch('/api/stats', { cache: 'no-store' })
+    var base = (window.PortfolioAnalytics && window.PortfolioAnalytics.apiBase)
+      ? window.PortfolioAnalytics.apiBase()
+      : '';
+    fetch(base + '/api/stats', { cache: 'no-store' })
       .then(function (res) {
         var ct = res.headers.get('content-type') || '';
         if (!res.ok || ct.indexOf('application/json') === -1) throw new Error('HTTP ' + res.status);

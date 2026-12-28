@@ -151,23 +151,54 @@ const ROUTE_ALIASES = {
   '/analytics/': '/seo',
 };
 
+// GitHub Pages serves the same built site as a static mirror with no counter
+// API. Allow that origin to send the landing beacon (text/plain, so sendBeacon
+// stays a simple request) and to read aggregate stats and the build
+// fingerprint.
+const MIRROR_ORIGIN = 'https://keemyhas.github.io';
+
+function corsHeaders(request) {
+  const origin = request.headers.get('origin') || '';
+  if (origin !== MIRROR_ORIGIN) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'content-type',
+    'access-control-max-age': '86400',
+    vary: 'Origin',
+  };
+}
+
+function withCors(response, request) {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(corsHeaders(request))) headers.set(key, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/track' || url.pathname === '/api/stats') {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: corsHeaders(request) });
+      }
       const ua = request.headers.get('user-agent') || '';
-      if (/bot|crawler|spider|headless/i.test(ua)) return new Response(null, { status: 204 });
+      if (/bot|crawler|spider|headless/i.test(ua)) {
+        return new Response(null, { status: 204, headers: corsHeaders(request) });
+      }
       const stub = env.STATS.get(env.STATS.idFromName('site-stats'));
       if (url.pathname === '/api/track') {
-        if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+        if (request.method !== 'POST') {
+          return new Response('Method not allowed', { status: 405, headers: corsHeaders(request) });
+        }
         let body = null;
         try {
           body = await request.json();
         } catch {
-          return Response.json({ ok: false }, { status: 400 });
+          return Response.json({ ok: false }, { status: 400, headers: corsHeaders(request) });
         }
-        return stub.fetch('https://do/track', {
+        const res = await stub.fetch('https://do/track', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
@@ -179,9 +210,12 @@ export default {
             region: request.cf?.region,
           }),
         });
+        return withCors(res, request);
       }
-      if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-      return stub.fetch('https://do/stats');
+      if (request.method !== 'GET') {
+        return new Response('Method not allowed', { status: 405, headers: corsHeaders(request) });
+      }
+      return withCors(await stub.fetch('https://do/stats'), request);
     }
 
     if (url.pathname === '/robots.txt' && (request.method === 'GET' || request.method === 'HEAD')) {
@@ -201,6 +235,9 @@ export default {
         const assetUrl = new URL(request.url);
         assetUrl.pathname = alias;
         return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+      }
+      if (url.pathname === '/version.json' && (request.method === 'GET' || request.method === 'HEAD')) {
+        return withCors(await env.ASSETS.fetch(request), request);
       }
       return env.ASSETS.fetch(request);
     }

@@ -4,7 +4,7 @@ This folder is the source for Dr. Hassan A. A.'s portfolio.
 
 - **Source repository:** `keemyhas/portfolio` (public, branch `main`)
 - **Live Cloudflare Worker:** https://portfolio.abdulhakzcool.workers.dev/ (full site + live traffic counter, pretty `/overwatch` and `/seo` routes, dynamic `robots.txt` and `sitemap.xml`)
-- **Static GitHub Pages mirror:** https://keemyhas.github.io/ (built `dist/`, no Worker APIs)
+- **Static GitHub Pages mirror:** https://keemyhas.github.io/ (built `dist/`; its pages send traffic beacons and read stats/version from the Worker via CORS)
 - **Personal CMS:** `/overwatch` (alias `/admin` on Cloudflare)
 - **SEO + attribution analytics:** `/seo` (alias `/analytics` on Cloudflare)
 
@@ -140,10 +140,14 @@ automatically.
 `/seo` is gated by the same personal Overwatch session. It shows the
 on-page audit of `index.html` (title, description, OG, canonical, JSON-LD),
 local visitor attribution, the campaign link builder, GEO readiness notes, and
-(when served by the Worker) aggregate traffic from `GET /api/stats`: day,
-source, country, city, region and landing page, with no cookies, IPs or
-per-visitor rows. On the static GitHub Pages mirror the live traffic card
-shows its "counter not reachable" state; everything else works.
+aggregate traffic from `GET /api/stats`: day, source, country, city, region and
+landing page, with no cookies, IPs or per-visitor rows. On the Worker these
+calls are same-origin. On the static GitHub Pages mirror the homepage beacon
+posts to the Worker `/api/track` (text/plain so no preflight is needed) and
+`/seo.html` reads the Worker's `/api/stats` and `/version.json`; the Worker
+allows CORS for `https://keemyhas.github.io` only, so page views and CMS
+publish status work the same on both hosts. Locally or on any other host the
+traffic card shows its "counter not reachable" state; everything else works.
 
 Attribution beacons are skipped for Do Not Track, admin pages and bot/headless
 user agents.

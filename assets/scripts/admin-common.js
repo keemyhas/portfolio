@@ -375,7 +375,10 @@
 
   /* ---- Worker endpoints (traffic stats + build fingerprint) --------------- */
   function fetchLiveVersion() {
-    return fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (res) {
+    var base = (window.PortfolioAnalytics && window.PortfolioAnalytics.apiBase)
+      ? window.PortfolioAnalytics.apiBase()
+      : '';
+    return fetch(base + '/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (res) {
       var ct = res.headers.get('content-type') || '';
       if (!res.ok || ct.indexOf('application/json') === -1) return null;
       return res.json();

@@ -6,6 +6,16 @@
   var ATTR_KEY = 'pf_attr_v1';
   var LOG_KEY = 'pf_attr_log_v1';
   var MAX_LOG = 50;
+  // github.io is a static mirror with no counter API of its own; its beacon and
+  // stats calls go to the live Cloudflare Worker (which allows CORS for it).
+  var WORKER_ORIGIN = 'https://portfolio.abdulhakzcool.workers.dev';
+
+  function apiBase() {
+    try {
+      if (location.hostname === 'keemyhas.github.io') return WORKER_ORIGIN;
+    } catch (e) { /* ignore */ }
+    return '';
+  }
 
   function read(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -74,7 +84,9 @@
     if (typeof navigator.sendBeacon !== 'function') return;
     var body = JSON.stringify({ s: record.source, p: record.landingPath });
     try {
-      navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }));
+      // text/plain keeps cross-origin sendBeacon a simple request (no
+      // preflight); the Worker parses the JSON body regardless of content type.
+      navigator.sendBeacon(apiBase() + '/api/track', new Blob([body], { type: 'text/plain;charset=UTF-8' }));
     } catch (e) {
       /* ignore beacon failures */
     }
@@ -115,6 +127,7 @@
     keys: { attr: ATTR_KEY, log: LOG_KEY },
     inferSource: inferSource,
     capture: capture,
+    apiBase: apiBase,
     getAttribution: getAttribution,
     getLocalVisitLog: getLocalVisitLog
   };
