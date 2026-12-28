@@ -3,9 +3,10 @@
 This folder is the source for Dr. Hassan A. A.'s portfolio.
 
 - **Source repository:** `keemyhas/portfolio` (public, branch `main`)
-- **Live site:** https://keemyhas.github.io/ (built `dist/` published to `keemyhas/keemyhas.github.io` branch `main`)
-- **Personal CMS:** `/overwatch.html` (alias `/admin` on Cloudflare)
-- **SEO + attribution analytics:** `/seo.html` (alias `/analytics` on Cloudflare)
+- **Live Cloudflare Worker:** https://portfolio.abdulhakzcool.workers.dev/ (full site + live traffic counter, pretty `/overwatch` and `/seo` routes, dynamic `robots.txt` and `sitemap.xml`)
+- **Static GitHub Pages mirror:** https://keemyhas.github.io/ (built `dist/`, no Worker APIs)
+- **Personal CMS:** `/overwatch` (alias `/admin` on Cloudflare)
+- **SEO + attribution analytics:** `/seo` (alias `/analytics` on Cloudflare)
 
 Overwatch is **personal to this portfolio**: there is no team account system, no
 shared team QR enrollment and no multi-editor registry. One authenticator entry
@@ -80,45 +81,58 @@ automatically once the workflow file is present on the default branch.
   (`WORKERS_CI_COMMIT_SHA` / `GITHUB_SHA`). The homepage hydrates from
   `content-data.js` before the scroll scenes initialise.
 
-## 3. Optional Cloudflare Worker (live traffic + pretty routes)
+## 3. Cloudflare Worker (live traffic + pretty routes)
 
-GitHub Pages cannot run `/api/track`, `/api/stats`, `/robots.txt` or
-`/sitemap.xml` dynamically. The included Worker adds the first-party traffic
-counter and those routes; it does **not** handle TOTP.
-
-1. Cloudflare dashboard -> **Workers & Pages** -> **Create** -> import
-   `keemyhas/portfolio`, branch `main`.
-2. Build command: `npm run build`; deploy command: `npx wrangler deploy`.
-3. `wrangler.toml` sets `main = "worker.js"`, assets from `./dist`
-   (`run_worker_first = true`) and the `STATS` Durable Object binding.
-4. No Worker secret is required. Sign-in still goes through the GitHub Actions
-   workflow.
-
-Routes on the Worker:
+A live Worker is deployed at **https://portfolio.abdulhakzcool.workers.dev/**
+(account `Abdulhakzcool@gmail.com's Account`, worker name `portfolio`). It was
+deployed manually with `npm run build` followed by `npx wrangler deploy` from
+this folder using the logged-in Wrangler CLI. It runs the personal GitHub
+Actions TOTP flow above and adds the first-party traffic counter, dynamic
+`robots.txt` / `sitemap.xml` and pretty routes:
 
 | Path | Served |
 | --- | --- |
 | `/` | public portfolio |
-| `/overwatch` or `/overwatch.html` | CMS (personal TOTP + GitHub token) |
+| `/overwatch` | CMS (personal TOTP + GitHub token) |
 | `/admin` | alias for `/overwatch` |
-| `/seo` or `/seo.html` | SEO + analytics (same Overwatch session) |
+| `/seo` | SEO + analytics (same Overwatch session) |
 | `/analytics` | alias for `/seo` |
 | `/api/track`, `/api/stats` | Worker traffic counter |
 | `/robots.txt`, `/sitemap.xml` | generated from the live origin |
 
+Cloudflare's static-asset layer redirects `.html` URLs to the extensionless
+form (`/overwatch.html` -> `/overwatch`), so pages are linked as
+`overwatch.html` / `seo.html` for GitHub Pages compatibility while the Worker
+serves the pretty URLs.
+
+To redeploy after source changes:
+
+```powershell
+npm run build
+npx wrangler deploy
+```
+
+Or connect `keemyhas/portfolio` in Cloudflare Workers Builds (build command
+`npm run build`, deploy command `npx wrangler deploy`) so every push deploys
+automatically and `version.json` carries the commit SHA for the CMS publish
+status panel. No Worker secret is required; sign-in still goes through the
+GitHub Actions workflow.
+
 Optional: set a build variable `SITE_ORIGIN` (for example
 `https://your-domain.example`) if you also want static `robots.txt` and
-`sitemap.xml` emitted for non-Worker hosts.
+`sitemap.xml` emitted for non-Worker hosts. A custom domain can be attached to
+the Worker later; `robots.txt` and `sitemap.xml` follow the request origin
+automatically.
 
 ## 4. SEO page
 
-`/seo.html` is gated by the same personal Overwatch session. It shows the
+`/seo` is gated by the same personal Overwatch session. It shows the
 on-page audit of `index.html` (title, description, OG, canonical, JSON-LD),
 local visitor attribution, the campaign link builder, GEO readiness notes, and
-(when the Worker is deployed) aggregate traffic from `GET /api/stats`: day,
+(when served by the Worker) aggregate traffic from `GET /api/stats`: day,
 source, country, city, region and landing page, with no cookies, IPs or
-per-visitor rows. On GitHub Pages alone the live traffic card shows its
-"counter not reachable" state; everything else works.
+per-visitor rows. On the static GitHub Pages mirror the live traffic card
+shows its "counter not reachable" state; everything else works.
 
 Attribution beacons are skipped for Do Not Track, admin pages and bot/headless
 user agents.

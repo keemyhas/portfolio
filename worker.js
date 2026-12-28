@@ -141,15 +141,14 @@ function sitemapXml(origin) {
 `;
 }
 
+// Cloudflare's static-asset layer canonicalises `.html` URLs to extensionless
+// routes, so `/overwatch` and `/seo` must pass through untouched. Only the
+// convenience aliases are rewritten before hitting the assets binding.
 const ROUTE_ALIASES = {
-  '/overwatch': '/overwatch.html',
-  '/overwatch/': '/overwatch.html',
-  '/admin': '/overwatch.html',
-  '/admin/': '/overwatch.html',
-  '/seo': '/seo.html',
-  '/seo/': '/seo.html',
-  '/analytics': '/seo.html',
-  '/analytics/': '/seo.html',
+  '/admin': '/overwatch',
+  '/admin/': '/overwatch',
+  '/analytics': '/seo',
+  '/analytics/': '/seo',
 };
 
 export default {
@@ -185,12 +184,12 @@ export default {
       return stub.fetch('https://do/stats');
     }
 
-    if (url.pathname === '/robots.txt' && request.method === 'GET') {
+    if (url.pathname === '/robots.txt' && (request.method === 'GET' || request.method === 'HEAD')) {
       return new Response(robotsTxt(url.origin), {
         headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300' },
       });
     }
-    if (url.pathname === '/sitemap.xml' && request.method === 'GET') {
+    if (url.pathname === '/sitemap.xml' && (request.method === 'GET' || request.method === 'HEAD')) {
       return new Response(sitemapXml(url.origin), {
         headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' },
       });
