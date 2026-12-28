@@ -26,6 +26,7 @@
     booted: false,
     section: 'projects',
     shared: false,
+    githubTotp: false,
     token: '',
     sessionToken: '',
     exp: 0,
@@ -138,16 +139,22 @@
     var tokenVal = esc(state.form.token || '');
 
     if (state.gateView === 'team') {
+      var teamText = state.githubTotp
+        ? 'The team authenticator is connected to GitHub. Overwatch uses one shared <strong>' + esc(C.labels.app) + '</strong> entry in Google Authenticator, checks every code through GitHub Actions, and signs each editor in with their own GitHub token.'
+        : 'The team authenticator is already set up. Overwatch uses one shared <strong>' + esc(C.labels.app) + '</strong> entry in Google Authenticator; each editor signs in with their own GitHub token, and several people can be signed in at the same time.';
+      var teamHelp = state.githubTotp
+        ? 'Codes are verified by GitHub Actions against the repository secret <code>OVERWATCH_TOTP_SECRET</code>, so nothing sensitive ships in this page. Each device keeps its own 10-minute session. New editor? Get the <strong>' + esc(C.labels.app) + '</strong> QR or setup key from Dr. Hassan, add it in Google Authenticator, then sign in here.'
+        : 'Each device keeps its own 10-minute session. New phone? Add the team authenticator with your GitHub token first, then sign in with your 6-digit code.';
       html = gateShell(
         '<div class="adm-gate__icon">' + ico('shield') + '</div>' +
         '<p class="adm-kicker">Internal CMS</p>' +
         '<h1 class="adm-gate__title">Team Access</h1>' +
-        '<p class="adm-gate__text">The team authenticator is already set up. Overwatch uses one shared <strong>' + esc(C.labels.app) + '</strong> entry in Google Authenticator; each editor signs in with their own GitHub token, and several people can be signed in at the same time.</p>' +
+        '<p class="adm-gate__text">' + teamText + '</p>' +
         '<div class="adm-gate__actions">' +
           '<button type="button" class="adm-btn adm-btn--primary" data-action="gate-show-code">' + ico('key') + 'I have a code</button>' +
-          '<button type="button" class="adm-btn adm-btn--ghost" data-action="gate-show-setup">' + ico('shield') + 'Add the team authenticator</button>' +
+          (state.githubTotp ? '' : '<button type="button" class="adm-btn adm-btn--ghost" data-action="gate-show-setup">' + ico('shield') + 'Add the team authenticator</button>') +
         '</div>' +
-        '<p class="adm-help" style="margin-top:1rem">Each device keeps its own 10-minute session. New phone? Add the team authenticator with your GitHub token first, then sign in with your 6-digit code.</p>'
+        '<p class="adm-help" style="margin-top:1rem">' + teamHelp + '</p>'
       );
     } else if (state.gateView === 'code') {
       var tokenField = '';
@@ -156,11 +163,14 @@
           '<label class="adm-field" style="margin-top:.9rem"><span class="adm-label">GitHub token</span>' +
           '<input class="adm-input" type="password" autocomplete="off" data-gate="token" value="' + tokenVal + '" placeholder="Fine-grained token for ' + esc(C.owner + '/' + C.repo) + '"></label>';
       }
+      var codeText = state.githubTotp
+        ? 'Type the current 6-digit code from Google Authenticator for <strong>' + esc(C.labels.app) + '</strong>. GitHub Actions checks it in the background, so give it a few seconds.'
+        : 'Type the current 6-digit code from Google Authenticator' + (state.shared ? ' for <strong>' + esc(C.labels.app) + '</strong>' : '') + ' to unlock editing for 10 minutes.';
       html = gateShell(
         '<div class="adm-gate__icon">' + ico('lock') + '</div>' +
         '<p class="adm-kicker">Overwatch unlock</p>' +
         '<h1 class="adm-gate__title">Enter your authenticator code</h1>' +
-        '<p class="adm-gate__text">Type the current 6-digit code from Google Authenticator' + (state.shared ? ' for <strong>' + esc(C.labels.app) + '</strong>' : '') + ' to unlock editing for 10 minutes.</p>' +
+        '<p class="adm-gate__text">' + codeText + '</p>' +
         '<div class="adm-row" style="margin-top:1rem;align-items:flex-end">' +
           '<label class="adm-field"><span class="adm-label">6-digit code</span>' +
           '<input class="adm-input adm-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-gate="code" data-autofocus value="' + codeVal + '" placeholder="000000" aria-label="Authenticator 6-digit code"></label>' +
@@ -338,15 +348,37 @@
     var btn = app.querySelector('[data-action="gate-unlock"]');
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="adm-spinner" aria-hidden="true"></span>Checking…'; }
 
-    var verifyStep = state.shared
-      ? A.verifyTeamCode(code).then(function (r) {
-          if (!r.ok) throw new Error(r.error || 'Could not verify that code.');
-          return { kind: 'team', expiresAt: r.expiresAt, sessionToken: r.token };
-        })
-      : A.verifyTotp(state.totpSecret, code).then(function (ok) {
-          if (!ok) throw new Error('That code is not valid. Check the time on your phone and try again.');
-          return { kind: 'local' };
-        });
+    var verifyStep;
+    if (state.shared && state.githubTotp) {
+      var nonce = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      var sinceIso = new Date(Date.now() - 15000).toISOString();
+      verifyStep = A.verifyGitHubToken(token).then(function (tv) {
+        if (!tv.ok) throw new Error(tv.error || 'GitHub rejected that token.');
+        if (btn) btn.innerHTML = '<span class="adm-spinner" aria-hidden="true"></span>Asking GitHub…';
+        return A.dispatchGitHubAuth(token, code, nonce);
+      }).then(function (d) {
+        if (!d.ok) throw new Error(d.error || 'GitHub could not queue the authenticator check.');
+        if (btn) btn.innerHTML = '<span class="adm-spinner" aria-hidden="true"></span>Waiting for GitHub Actions…';
+        return A.pollGitHubAuth(token, nonce, sinceIso, 90000);
+      }).then(function (result) {
+        if (!result.ok) {
+          if (result.error === 'wrong_code') throw new Error('That code is not valid. Check the time on your phone and try again.');
+          if (result.error === 'not_configured') throw new Error('The OVERWATCH_TOTP_SECRET GitHub Actions secret is not configured on ' + C.owner + '/' + C.repo + '.');
+          throw new Error(result.error || 'GitHub Actions rejected that code.');
+        }
+        return { kind: 'team', expiresAt: result.expiresAt, sessionToken: result.token };
+      });
+    } else if (state.shared) {
+      verifyStep = A.verifyTeamCode(code).then(function (r) {
+        if (!r.ok) throw new Error(r.error || 'Could not verify that code.');
+        return { kind: 'team', expiresAt: r.expiresAt, sessionToken: r.token };
+      });
+    } else {
+      verifyStep = A.verifyTotp(state.totpSecret, code).then(function (ok) {
+        if (!ok) throw new Error('That code is not valid. Check the time on your phone and try again.');
+        return { kind: 'local' };
+      });
+    }
 
     verifyStep
       .then(function (res) {
@@ -842,8 +874,15 @@
 
   function teamHtml() {
     var localTime = state.exp ? new Date(state.exp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    var isGh = !!state.githubTotp;
     var enrollHtml = '';
-    if (state.shared) {
+    if (isGh) {
+      var workflowUrl = 'https://github.com/' + C.owner + '/' + C.repo + '/actions/workflows/overwatch-auth.yml';
+      enrollHtml =
+        '<p class="adm-help" style="margin-top:0">Codes are verified by the <strong>Overwatch auth</strong> GitHub Actions workflow. The shared TOTP secret lives in this repository\'s Actions secrets as <code>OVERWATCH_TOTP_SECRET</code> and never reaches the browser.</p>' +
+        '<p class="adm-help">To add another editor, give them the <strong>' + esc(C.labels.app) + '</strong> QR code or setup key out-of-band. On their device they choose <strong>I have a code</strong> and sign in with their own fine-grained GitHub token (' + esc(C.owner + '/' + C.repo) + ', Contents read and write).</p>' +
+        '<div class="adm-actions" style="margin-top:.8rem"><a class="adm-btn adm-btn--ghost adm-btn--sm" href="' + workflowUrl + '" target="_blank" rel="noopener noreferrer">' + ico('ext') + 'View auth workflow runs</a></div>';
+    } else if (state.shared) {
       if (state.teamEnroll) {
         enrollHtml =
           '<div class="adm-enroll">' +
@@ -861,23 +900,28 @@
           (state.teamError ? '<p class="adm-note adm-note--err" style="margin-top:.8rem">' + esc(state.teamError) + '</p>' : '');
       }
     } else {
-      enrollHtml = '<p class="adm-help">Team mode is not configured on this deployment yet. When you deploy the Worker, set the <code>OVERWATCH_TOTP_SECRET</code> secret (see <code>docs/cloudflare-setup.md</code>) and reload this page. This device is using its own authenticator key in the meantime.</p>';
+      enrollHtml = '<p class="adm-help">Team TOTP is not configured on this deployment yet. Add the <code>.github/workflows/overwatch-auth.yml</code> workflow and the <code>OVERWATCH_TOTP_SECRET</code> Actions secret (see <code>docs/cloudflare-setup.md</code>) to switch everyone to one team code, or deploy the Worker. This device is using its own authenticator key in the meantime.</p>';
     }
+    var modePill = isGh ? 'GitHub TOTP active' : (state.shared ? 'Shared authenticator active' : 'Device-key mode');
+    var deviceMode = isGh ? 'GitHub Actions TOTP' : (state.shared ? 'Shared team session' : 'Device key');
+    var signInText = isGh
+      ? 'More than one person can use Overwatch at the same time. Everyone adds the same <strong>' + esc(C.labels.app) + '</strong> entry to Google Authenticator and signs in with the 6-digit code plus their own fine-grained GitHub token (' + esc(C.owner + '/' + C.repo) + ', Contents read and write). GitHub Actions verifies each code, so this works on GitHub Pages without a Worker.'
+      : 'More than one person can use Overwatch at the same time. Everyone adds the same <strong>' + esc(C.labels.app) + '</strong> entry to Google Authenticator, then signs in with their own fine-grained GitHub token (' + esc(C.owner + '/' + C.repo) + ', Contents read and write).';
     return '<div class="ow-section-head"><div>' +
         '<h2 class="ow-section-title">Team Access</h2>' +
         '<p class="ow-section-sub">One shared authenticator entry for every editor, with 10-minute sessions kept separately on each device.</p>' +
       '</div>' +
-      '<span class="adm-pill ' + (state.shared ? 'adm-pill--mint' : 'adm-pill--warn') + '">' + (state.shared ? 'Shared authenticator active' : 'Device-key mode') + '</span></div>' +
+      '<span class="adm-pill ' + (state.shared ? 'adm-pill--mint' : 'adm-pill--warn') + '">' + modePill + '</span></div>' +
       '<div class="adm-stack">' +
         '<div class="adm-card">' +
           '<div class="adm-card__head"><h3 class="adm-card__title">' + ico('shield') + 'Editor sign-in</h3></div>' +
-          '<p class="adm-help" style="margin-top:0">More than one person can use Overwatch at the same time. Everyone adds the same <strong>' + esc(C.labels.app) + '</strong> entry to Google Authenticator, then signs in with their own fine-grained GitHub token (' + esc(C.owner + '/' + C.repo) + ', Contents read and write).</p>' +
+          '<p class="adm-help" style="margin-top:0">' + signInText + '</p>' +
           '<div class="adm-divider"></div>' + enrollHtml +
         '</div>' +
         '<div class="adm-card">' +
           '<div class="adm-card__head"><h3 class="adm-card__title">' + ico('key') + 'This device</h3></div>' +
           '<dl class="seo-kv">' +
-            '<div><dt>Mode:</dt><dd>' + (state.shared ? 'Shared team session' : 'Device key') + '</dd></div>' +
+            '<div><dt>Mode:</dt><dd>' + deviceMode + '</dd></div>' +
             '<div><dt>Session ends:</dt><dd>' + esc(localTime || '—') + '</dd></div>' +
             '<div><dt>Repository:</dt><dd>' + esc(C.owner + '/' + C.repo) + ' · ' + esc(C.branch) + '</dd></div>' +
           '</dl>' +
@@ -1616,8 +1660,16 @@
     state.dirty = false;
     state.status = A.loadPublishStatus();
 
-    A.fetchSharedStatus().then(function (shared) {
-      state.shared = shared;
+    var workerStatus = A.fetchSharedStatus();
+    var ghTotp = workerStatus.then(function (workerShared) {
+      if (workerShared) return false;
+      return A.detectGitHubTotp();
+    });
+    Promise.all([workerStatus, ghTotp]).then(function (res) {
+      var workerShared = !!res[0];
+      var githubTotp = !workerShared && !!res[1];
+      state.shared = workerShared || githubTotp;
+      state.githubTotp = githubTotp;
       if (state.token && (state.totpSecret || state.sessionToken) && state.exp > Date.now()) {
         startSessionWatch();
         enterEditor();

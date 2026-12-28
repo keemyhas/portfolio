@@ -1,0 +1,33 @@
+name: Overwatch auth
+
+# GitHub-native TOTP check for Portfolio Overwatch on GitHub Pages.
+# The CMS dispatches `overwatch-auth` with a nonce + 6-digit code using the
+# editor's fine-grained GitHub token (Contents: read and write). This workflow
+# checks the code against the OVERWATCH_TOTP_SECRET Actions secret and posts a
+# short-lived signed session to the "Overwatch Auth" issue, which the browser
+# polls. The TOTP secret never leaves GitHub Actions.
+
+on:
+  repository_dispatch:
+    types: [overwatch-auth]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify-totp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Verify code and post signed session
+        env:
+          OVERWATCH_TOTP_SECRET: ${{ secrets.OVERWATCH_TOTP_SECRET }}
+          AUTH_NONCE: ${{ github.event.client_payload.nonce }}
+          AUTH_CODE: ${{ github.event.client_payload.code }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/overwatch-auth.mjs

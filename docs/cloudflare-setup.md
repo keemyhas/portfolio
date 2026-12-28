@@ -10,6 +10,36 @@ origin as the public portfolio. This mirrors GoldBrand's architecture.
 > Worker generates `robots.txt` and `sitemap.xml` from the request origin, so
 > no rebuild is needed when a custom domain is attached.
 
+## 0. GitHub Actions TOTP (active on GitHub Pages right now)
+
+The portfolio currently lives at **https://keemyhas.github.io/** with no
+Worker in front, so Overwatch's team authenticator is connected to GitHub
+instead:
+
+- `.github/workflows/overwatch-auth.yml` (with `.github/scripts/overwatch-auth.mjs`)
+  listens for `repository_dispatch` events of type `overwatch-auth`.
+- Store the shared base32 TOTP secret as a GitHub Actions secret named
+  `OVERWATCH_TOTP_SECRET` (repo Settings → Secrets and variables → Actions, or
+  `gh secret set OVERWATCH_TOTP_SECRET --repo keemyhas/portfolio`). Add the same
+  key to Google Authenticator as **Portfolio Overwatch** (issuer The Dev Doctor).
+- On `/overwatch.html` the editor chooses **I have a code** and enters the
+  6-digit code plus their fine-grained GitHub token (`keemyhas/portfolio`,
+  Contents read and write). The browser verifies the token, dispatches
+  `overwatch-auth` with a random nonce, and polls the **Overwatch Auth** issue.
+- The workflow verifies the code against the secret, signs a 10-minute session
+  token, and posts it as a comment marked `<!-- overwatch-auth -->`. The secret
+  never leaves GitHub Actions. The issue and its comments are public but hold
+  only a nonce and a short-lived UI-gate session; publishing still requires
+  the editor's GitHub token.
+- That session also unlocks `/seo.html` on the same device. To add another
+  editor, share the Portfolio Overwatch QR code or setup key out-of-band; they
+  add it to Google Authenticator and sign in with **I have a code** on their
+  own device.
+- If a Cloudflare Worker is deployed with `OVERWATCH_TOTP_SECRET` set, Worker
+  team mode takes precedence automatically (instant verification, team QR
+  enrollment in the CMS and live traffic stats); otherwise GitHub Actions
+  stays in use.
+
 ## 1. Create the GitHub repository
 
 Create an empty repository **`keemyhas/portfolio`** (branch `main`). The

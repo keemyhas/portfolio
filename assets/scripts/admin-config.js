@@ -14,6 +14,10 @@ window.PORTFOLIO_CONFIG = {
     app: 'Portfolio Overwatch',
     issuer: 'The Dev Doctor'
   },
+  auth: {
+    workflowPath: '.github/workflows/overwatch-auth.yml',
+    issueTitle: 'Overwatch Auth'
+  },
   keys: {
     token: 'pf_gh_token',
     totp: 'pf_overwatch_totp',
