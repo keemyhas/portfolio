@@ -253,9 +253,7 @@
     state.statsLoading = true;
     state.statsError = '';
     renderLive();
-    var base = (window.PortfolioAnalytics && window.PortfolioAnalytics.apiBase)
-      ? window.PortfolioAnalytics.apiBase()
-      : '';
+    var base = (A.apiBase ? A.apiBase() : '');
     fetch(base + '/api/stats', { cache: 'no-store' })
       .then(function (res) {
         var ct = res.headers.get('content-type') || '';

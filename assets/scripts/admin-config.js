@@ -10,6 +10,7 @@ window.PORTFOLIO_CONFIG = {
     about: 'assets/uploads/about/'
   },
   siteUrl: '', // leave empty to use the live origin at runtime
+  workerUrl: 'https://portfolio.abdulhakzcool.workers.dev', // live counter API used by the GitHub Pages mirror
   labels: {
     app: 'Portfolio Overwatch',
     issuer: 'The Dev Doctor'

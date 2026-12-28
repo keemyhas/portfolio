@@ -10,11 +10,16 @@
   // stats calls go to the live Cloudflare Worker (which allows CORS for it).
   var WORKER_ORIGIN = 'https://portfolio.abdulhakzcool.workers.dev';
 
+  // GitHub Pages is a static mirror with no counter API of its own. Its pages
+  // send beacons to, and read stats/build info from, the live Cloudflare
+  // Worker (which allows CORS for keemyhas.github.io).
   function apiBase() {
     try {
-      if (location.hostname === 'keemyhas.github.io') return WORKER_ORIGIN;
-    } catch (e) { /* ignore */ }
-    return '';
+      if (location.hostname !== 'keemyhas.github.io') return '';
+      var cfg = window.PORTFOLIO_CONFIG;
+      if (cfg && cfg.workerUrl) return String(cfg.workerUrl).replace(/\/+$/, '');
+      return WORKER_ORIGIN;
+    } catch (e) { return ''; }
   }
 
   function read(key) {

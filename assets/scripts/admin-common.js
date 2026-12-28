@@ -374,10 +374,16 @@
   }
 
   /* ---- Worker endpoints (traffic stats + build fingerprint) --------------- */
+  function apiBase() {
+    try {
+      if (location.hostname === 'keemyhas.github.io' && C.workerUrl) {
+        return String(C.workerUrl).replace(/\/+$/, '');
+      }
+    } catch (e) { /* ignore */ }
+    return '';
+  }
   function fetchLiveVersion() {
-    var base = (window.PortfolioAnalytics && window.PortfolioAnalytics.apiBase)
-      ? window.PortfolioAnalytics.apiBase()
-      : '';
+    var base = apiBase();
     return fetch(base + '/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (res) {
       var ct = res.headers.get('content-type') || '';
       if (!res.ok || ct.indexOf('application/json') === -1) return null;
@@ -478,6 +484,7 @@
     verifyGitHubToken: verifyGitHubToken, ghGetFile: ghGetFile, ghGetContent: ghGetContent, ghGetSha: ghGetSha, ghPutFile: ghPutFile,
     detectGitHubTotp: detectGitHubTotp, dispatchGitHubAuth: dispatchGitHubAuth, pollGitHubAuth: pollGitHubAuth,
     fetchLiveVersion: fetchLiveVersion,
+    apiBase: apiBase,
     readAuth: readAuth, isUnlocked: isUnlocked, isSeoUnlocked: isSeoUnlocked,
     saveToken: saveToken, saveSession: saveSession, saveTotp: saveTotp, clearAuth: clearAuth, signOut: signOut,
     loadDrafts: loadDrafts, saveDrafts: saveDrafts, clearDrafts: clearDrafts,
