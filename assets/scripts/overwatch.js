@@ -1,6 +1,6 @@
-/* Portfolio Overwatch: in-site CMS for projects, About, FAQ and links.
-   Auth mirrors GoldBrand: shared team TOTP + GitHub token via the Worker when
-   present, with a per-device TOTP fallback for static previews. Publishes
+/* Portfolio Overwatch: personal in-site CMS for projects, About, FAQ and links.
+   Sign-in is personal: TOTP verified privately by GitHub Actions plus a GitHub
+   token with write access, with a per-device TOTP fallback. Publishes
    content.json and uploaded images to GitHub through the Contents API. */
 (function () {
   var A = window.PortfolioAdmin;
@@ -25,13 +25,11 @@
     active: false,
     booted: false,
     section: 'projects',
-    shared: false,
     githubTotp: false,
     token: '',
     sessionToken: '',
     exp: 0,
     totpSecret: '',
-    pendingToken: '',
     localSetupSecret: '',
     useExistingKey: false,
     content: null,
@@ -40,13 +38,9 @@
     status: null,
     busy: false,
     bootError: '',
-    gateView: 'team',
+    gateView: 'code',
     error: '',
     form: {},
-    enroll: null,
-    teamEnroll: null,
-    teamEnrollLoading: false,
-    teamError: '',
     modal: null,
     gateFocus: ''
   };
@@ -137,40 +131,23 @@
     var dis = busy ? ' disabled' : '';
     var codeVal = esc(state.form.code || '');
     var tokenVal = esc(state.form.token || '');
+    var needsToken = !state.token;
 
-    if (state.gateView === 'team') {
-      var teamText = state.githubTotp
-        ? 'The team authenticator is connected to GitHub. Overwatch uses one shared <strong>' + esc(C.labels.app) + '</strong> entry in Google Authenticator, checks every code through GitHub Actions, and signs each editor in with their own GitHub token.'
-        : 'The team authenticator is already set up. Overwatch uses one shared <strong>' + esc(C.labels.app) + '</strong> entry in Google Authenticator; each editor signs in with their own GitHub token, and several people can be signed in at the same time.';
-      var teamHelp = state.githubTotp
-        ? 'Codes are verified by GitHub Actions against the repository secret <code>OVERWATCH_TOTP_SECRET</code>, so nothing sensitive ships in this page. Each device keeps its own 10-minute session. New editor? Get the <strong>' + esc(C.labels.app) + '</strong> QR or setup key from Dr. Hassan, add it in Google Authenticator, then sign in here.'
-        : 'Each device keeps its own 10-minute session. New phone? Add the team authenticator with your GitHub token first, then sign in with your 6-digit code.';
-      html = gateShell(
-        '<div class="adm-gate__icon">' + ico('shield') + '</div>' +
-        '<p class="adm-kicker">Internal CMS</p>' +
-        '<h1 class="adm-gate__title">Team Access</h1>' +
-        '<p class="adm-gate__text">' + teamText + '</p>' +
-        '<div class="adm-gate__actions">' +
-          '<button type="button" class="adm-btn adm-btn--primary" data-action="gate-show-code">' + ico('key') + 'I have a code</button>' +
-          (state.githubTotp ? '' : '<button type="button" class="adm-btn adm-btn--ghost" data-action="gate-show-setup">' + ico('shield') + 'Add the team authenticator</button>') +
-        '</div>' +
-        '<p class="adm-help" style="margin-top:1rem">' + teamHelp + '</p>'
-      );
-    } else if (state.gateView === 'code') {
-      var tokenField = '';
-      if (!state.token && !state.pendingToken) {
-        tokenField =
-          '<label class="adm-field" style="margin-top:.9rem"><span class="adm-label">GitHub token</span>' +
-          '<input class="adm-input" type="password" autocomplete="off" data-gate="token" value="' + tokenVal + '" placeholder="Fine-grained token for ' + esc(C.owner + '/' + C.repo) + '"></label>';
-      }
-      var codeText = state.githubTotp
-        ? 'Type the current 6-digit code from Google Authenticator for <strong>' + esc(C.labels.app) + '</strong>. GitHub Actions checks it in the background, so give it a few seconds.'
-        : 'Type the current 6-digit code from Google Authenticator' + (state.shared ? ' for <strong>' + esc(C.labels.app) + '</strong>' : '') + ' to unlock editing for 10 minutes.';
+    if (state.gateView === 'code') {
+      var tokenField = needsToken
+        ? '<label class="adm-field" style="margin-top:.9rem"><span class="adm-label">GitHub token</span>' +
+          '<input class="adm-input" type="password" autocomplete="off" data-gate="token" value="' + tokenVal + '" placeholder="Fine-grained token for ' + esc(C.owner + '/' + C.repo) + '"></label>'
+        : '';
+      var kicker = state.githubTotp ? 'Overwatch access' : 'Overwatch unlock';
+      var title = state.githubTotp ? 'Sign in to Overwatch' : 'Enter your authenticator code';
+      var copy = state.githubTotp
+        ? 'Enter the current 6-digit code from Google Authenticator for <strong>' + esc(C.labels.app) + '</strong> and your GitHub token for <strong>' + esc(C.owner + '/' + C.repo) + '</strong>. Codes are checked privately by GitHub Actions, so give it a few seconds.'
+        : 'Type the current 6-digit code from Google Authenticator for this device to unlock editing for 10 minutes.';
       html = gateShell(
         '<div class="adm-gate__icon">' + ico('lock') + '</div>' +
-        '<p class="adm-kicker">Overwatch unlock</p>' +
-        '<h1 class="adm-gate__title">Enter your authenticator code</h1>' +
-        '<p class="adm-gate__text">' + codeText + '</p>' +
+        '<p class="adm-kicker">' + kicker + '</p>' +
+        '<h1 class="adm-gate__title">' + title + '</h1>' +
+        '<p class="adm-gate__text">' + copy + '</p>' +
         '<div class="adm-row" style="margin-top:1rem;align-items:flex-end">' +
           '<label class="adm-field"><span class="adm-label">6-digit code</span>' +
           '<input class="adm-input adm-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-gate="code" data-autofocus value="' + codeVal + '" placeholder="000000" aria-label="Authenticator 6-digit code"></label>' +
@@ -178,70 +155,29 @@
         '</div>' +
         tokenField +
         errorHtml('gateError') +
-        '<div class="adm-row" style="margin-top:1rem;gap:1rem">' +
-          (state.shared ? '<button type="button" class="adm-link" data-action="gate-back-team">Back to Team Access</button>' : '') +
-          (!state.shared && state.totpSecret ? '<button type="button" class="adm-link" data-action="gate-reset-local">Set up a new authenticator on this device</button>' : '') +
-        '</div>'
+        (!state.githubTotp && state.totpSecret
+          ? '<div class="adm-row" style="margin-top:1rem"><button type="button" class="adm-link" data-action="gate-reset-local">Set up a new authenticator on this device</button></div>'
+          : '') +
+        (state.githubTotp ? '<p class="adm-help" style="margin-top:1rem">Only GitHub tokens with write access to <code>' + esc(C.owner + '/' + C.repo) + '</code> can sign in. New device? Add the <strong>' + esc(C.labels.app) + '</strong> setup key in Google Authenticator and use it here.</p>' : '')
       );
-    } else if (state.gateView === 'setup') {
-      if (!state.enroll) {
-        html = gateShell(
-          '<div class="adm-gate__icon">' + ico('shield') + '</div>' +
-          '<p class="adm-kicker">Team Access</p>' +
-          '<h1 class="adm-gate__title">Set up the team authenticator</h1>' +
-          '<p class="adm-gate__text">Paste a GitHub token that can write to <strong>' + esc(C.owner + '/' + C.repo) + '</strong> to confirm you have access. It is checked now and not saved yet.</p>' +
-          '<label class="adm-field" style="margin-top:1rem"><span class="adm-label">GitHub token</span>' +
-          '<input class="adm-input" type="password" autocomplete="off" data-gate="setupToken" data-autofocus value="' + esc(state.form.setupToken || '') + '" placeholder="Fine-grained token for ' + esc(C.repo) + '"></label>' +
-          errorHtml('gateError') +
-          '<div class="adm-gate__actions">' +
-            '<button type="button" class="adm-btn adm-btn--primary" data-action="gate-enroll"' + dis + '>' + (busy ? '<span class="adm-spinner" aria-hidden="true"></span>Checking…' : ico('shield') + 'Show team QR &amp; key') + '</button>' +
-            '<button type="button" class="adm-btn adm-btn--quiet" data-action="gate-back-team">Back</button>' +
-          '</div>'
-        );
-      } else {
-        html = gateShell(
-          '<div class="adm-gate__icon">' + ico('shield') + '</div>' +
-          '<p class="adm-kicker">Team Access</p>' +
-          '<h1 class="adm-gate__title">Add this device to Google Authenticator</h1>' +
-          '<ol class="adm-steps">' +
-            '<li>Open <strong>Google Authenticator</strong> and tap <strong>+</strong> → <strong>Scan a QR code</strong>.</li>' +
-            '<li>Or choose <strong>Enter a setup key</strong>: account <strong>' + esc(C.labels.app) + '</strong>, time based, then paste the key below.</li>' +
-          '</ol>' +
-          '<div class="adm-enroll">' +
-            '<div class="adm-qr" role="img" aria-label="Team authenticator QR code">' + A.qrSvg(state.enroll.uri) + '</div>' +
-            '<div class="adm-enroll__body">' +
-              '<p class="adm-help" style="margin-top:0">Team key</p>' +
-              '<div class="adm-secret"><code>' + esc(formatSecret(state.enroll.secret)) + '</code>' +
-              '<button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-action="gate-copy-secret">' + ico('copy') + 'Copy key</button></div>' +
-              '<p class="adm-help">This key came from the Worker. Anyone with it and a write token can sign in, so keep it inside the team.</p>' +
-            '</div>' +
-          '</div>' +
-          '<div class="adm-gate__actions">' +
-            '<button type="button" class="adm-btn adm-btn--primary" data-action="gate-enroll-continue">I\'ve added it — enter my code</button>' +
-            '<button type="button" class="adm-btn adm-btn--quiet" data-action="gate-back-team">Back</button>' +
-          '</div>'
-        );
-      }
     } else if (state.gateView === 'setupIntro') {
       html = gateShell(
         '<div class="adm-gate__icon">' + ico('lock') + '</div>' +
         '<p class="adm-kicker">Device security</p>' +
-        '<h1 class="adm-gate__title">Google Authenticator required</h1>' +
-        '<p class="adm-gate__text">This page is protected by an authenticator app on your device. Set it up once here — after that, opening this page only asks for the 6-digit code. A fine-grained GitHub token for <strong>' + esc(C.owner + '/' + C.repo) + '</strong> is also required to publish.</p>' +
+        '<h1 class="adm-gate__title">Set up this device</h1>' +
+        '<p class="adm-gate__text">GitHub Actions TOTP is not available on this deployment right now, so this device can use its own authenticator key. Set it up once here; after that, opening Overwatch only asks for your 6-digit code. A fine-grained GitHub token for <strong>' + esc(C.owner + '/' + C.repo) + '</strong> is also required to publish.</p>' +
         '<div class="adm-gate__actions">' +
           '<button type="button" class="adm-btn adm-btn--primary" data-action="gate-local-start">' + ico('shield') + 'Set up authenticator</button>' +
         '</div>' +
-        '<p class="adm-help" style="margin-top:1rem">Shared team mode is not configured on this deployment. Add the Worker secret <code>OVERWATCH_TOTP_SECRET</code> to switch everyone to one team QR.</p>'
+        '<p class="adm-help" style="margin-top:1rem">To use the GitHub-checked authenticator instead, make sure <code>.github/workflows/overwatch-auth.yml</code> is on the default branch and reload (see <code>docs/cloudflare-setup.md</code>).</p>'
       );
     } else if (state.gateView === 'setupLocal') {
-      var setupBody = '';
+      var setupBody;
       if (state.useExistingKey) {
-        setupBody =
-          '<label class="adm-field" style="margin-top:.9rem"><span class="adm-label">Existing authenticator key</span>' +
+        setupBody = '<label class="adm-field" style="margin-top:.9rem"><span class="adm-label">Existing authenticator key</span>' +
           '<input class="adm-input adm-mono" autocomplete="off" data-gate="existingKey" value="' + esc(state.form.existingKey || '') + '" placeholder="Paste authenticator key"></label>';
       } else {
-        setupBody =
-          '<div class="adm-enroll">' +
+        setupBody = '<div class="adm-enroll">' +
             '<div class="adm-qr" role="img" aria-label="Authenticator QR code">' + A.qrSvg(A.totpUri(state.localSetupSecret)) + '</div>' +
             '<div class="adm-enroll__body">' +
               '<p class="adm-help" style="margin-top:0">Generated on this device only. Scan it with Google Authenticator or enter the key manually.</p>' +
@@ -250,7 +186,6 @@
             '</div>' +
           '</div>';
       }
-      var needsToken = !state.token;
       html = gateShell(
         '<div class="adm-gate__icon">' + ico('shield') + '</div>' +
         '<p class="adm-kicker">Device setup</p>' +
@@ -310,12 +245,8 @@
     return String(s || '').replace(/[\s-]/g, '').toUpperCase();
   }
 
-  function hasGateToken() {
-    return !!(state.token || state.pendingToken || String(state.form.token || '').trim());
-  }
-
   function gateToken() {
-    return state.token || state.pendingToken || String(state.form.token || '').trim();
+    return state.token || String(state.form.token || '').trim();
   }
 
   function showGate(view, opts) {
@@ -349,7 +280,7 @@
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="adm-spinner" aria-hidden="true"></span>Checking…'; }
 
     var verifyStep;
-    if (state.shared && state.githubTotp) {
+    if (state.githubTotp) {
       var nonce = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
       var sinceIso = new Date(Date.now() - 15000).toISOString();
       verifyStep = A.verifyGitHubToken(token).then(function (tv) {
@@ -366,12 +297,7 @@
           if (result.error === 'not_configured') throw new Error('The OVERWATCH_TOTP_SECRET GitHub Actions secret is not configured on ' + C.owner + '/' + C.repo + '.');
           throw new Error(result.error || 'GitHub Actions rejected that code.');
         }
-        return { kind: 'team', expiresAt: result.expiresAt, sessionToken: result.token };
-      });
-    } else if (state.shared) {
-      verifyStep = A.verifyTeamCode(code).then(function (r) {
-        if (!r.ok) throw new Error(r.error || 'Could not verify that code.');
-        return { kind: 'team', expiresAt: r.expiresAt, sessionToken: r.token };
+        return { kind: 'actions', expiresAt: result.expiresAt, sessionToken: result.token };
       });
     } else {
       verifyStep = A.verifyTotp(state.totpSecret, code).then(function (ok) {
@@ -382,16 +308,13 @@
 
     verifyStep
       .then(function (res) {
-        if (state.shared && res.kind !== 'team') throw new Error('Team authenticator session required.');
-        if (!state.shared && res.kind === 'team') throw new Error('Local authenticator session required.');
         return A.verifyGitHubToken(token).then(function (tv) {
           if (!tv.ok) throw new Error(tv.error || 'GitHub rejected that token.');
-          if (res.kind === 'team') {
+          if (res.kind === 'actions') {
             A.saveToken(token);
             A.saveSession(res.expiresAt || (Date.now() + C.sessionMs), res.sessionToken || '');
             A.lsRemove(K.totp);
             state.token = token;
-            state.pendingToken = '';
             state.sessionToken = res.sessionToken || '';
             state.exp = res.expiresAt || (Date.now() + C.sessionMs);
             state.totpSecret = '';
@@ -402,7 +325,6 @@
             A.lsRemove(K.sessionExp);
             A.saveSession(Date.now() + C.sessionMs, '');
             state.token = token;
-            state.pendingToken = '';
             state.exp = Date.now() + C.sessionMs;
           }
           state.form = {};
@@ -416,43 +338,13 @@
         state.busy = false;
         setGateError(err && err.message ? err.message : String(err));
         state.gateFocus = '[data-gate="code"]';
-        // Restore the button after the failed attempt.
         var b = app.querySelector('[data-action="gate-unlock"]');
         if (b) { b.disabled = false; b.textContent = 'Unlock'; }
         focusGate();
       });
   }
 
-  function enrollTeam() {
-    if (state.busy) return;
-    var token = String(state.form.setupToken || '').trim();
-    if (!token) {
-      setGateError('Paste a GitHub token that can write to ' + C.owner + '/' + C.repo + '.');
-      state.gateFocus = '[data-gate="setupToken"]';
-      focusGate();
-      return;
-    }
-    state.busy = true;
-    state.error = '';
-    render();
-    A.enrollTeam({ token: token }).then(function (r) {
-      state.busy = false;
-      if (!r.ok) {
-        state.error = r.error || 'Could not load the team authenticator.';
-        state.gateFocus = '[data-gate="setupToken"]';
-        render();
-        return;
-      }
-      state.pendingToken = token;
-      state.enroll = { secret: r.secret, uri: r.uri };
-      state.error = '';
-      state.gateFocus = '[data-action="gate-enroll-continue"]';
-      render();
-    });
-  }
-
   function startLocalSetup() {
-    state.shared = false;
     state.localSetupSecret = A.generateTotpSecret();
     state.useExistingKey = false;
     state.form.existingKey = '';
@@ -500,7 +392,6 @@
         A.lsRemove(K.sessionExp);
         A.saveSession(Date.now() + C.sessionMs, '');
         state.token = token;
-        state.pendingToken = '';
         state.totpSecret = secret;
         state.localSetupSecret = '';
         state.exp = Date.now() + C.sessionMs;
@@ -550,7 +441,6 @@
     A.lsRemove(K.sessionToken);
     A.lsRemove(K.sessionExp);
     state.token = '';
-    state.pendingToken = '';
     state.sessionToken = '';
     state.exp = 0;
     state.active = false;
@@ -562,7 +452,7 @@
     state.form = {};
     state.pending = {};
     state.dirty = false;
-    state.gateView = !state.shared && state.totpSecret ? 'code' : (state.shared ? 'team' : 'setupIntro');
+    state.gateView = (state.githubTotp || state.totpSecret) ? 'code' : 'setupIntro';
     render();
   }
 
@@ -687,7 +577,7 @@
     { id: 'about', label: 'About', icon: 'user' },
     { id: 'faq', label: 'FAQ', icon: 'help' },
     { id: 'links', label: 'Links', icon: 'link' },
-    { id: 'team', label: 'Team Access', icon: 'shield' }
+    { id: 'access', label: 'Access', icon: 'key' }
   ];
 
   function railHtml() {
@@ -872,56 +762,31 @@
       '</div>';
   }
 
-  function teamHtml() {
+  function accessHtml() {
     var localTime = state.exp ? new Date(state.exp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     var isGh = !!state.githubTotp;
-    var enrollHtml = '';
-    if (isGh) {
-      var workflowUrl = 'https://github.com/' + C.owner + '/' + C.repo + '/actions/workflows/overwatch-auth.yml';
-      enrollHtml =
-        '<p class="adm-help" style="margin-top:0">Codes are verified by the <strong>Overwatch auth</strong> GitHub Actions workflow. The shared TOTP secret lives in this repository\'s Actions secrets as <code>OVERWATCH_TOTP_SECRET</code> and never reaches the browser.</p>' +
-        '<p class="adm-help">To add another editor, give them the <strong>' + esc(C.labels.app) + '</strong> QR code or setup key out-of-band. On their device they choose <strong>I have a code</strong> and sign in with their own fine-grained GitHub token (' + esc(C.owner + '/' + C.repo) + ', Contents read and write).</p>' +
-        '<div class="adm-actions" style="margin-top:.8rem"><a class="adm-btn adm-btn--ghost adm-btn--sm" href="' + workflowUrl + '" target="_blank" rel="noopener noreferrer">' + ico('ext') + 'View auth workflow runs</a></div>';
-    } else if (state.shared) {
-      if (state.teamEnroll) {
-        enrollHtml =
-          '<div class="adm-enroll">' +
-            '<div class="adm-qr" role="img" aria-label="Team authenticator QR code">' + A.qrSvg(state.teamEnroll.uri) + '</div>' +
-            '<div class="adm-enroll__body">' +
-              '<p class="adm-help" style="margin-top:0">Scan with Google Authenticator, or copy the team key into <strong>Enter a setup key</strong> (account name <strong>' + esc(C.labels.app) + '</strong>, time based).</p>' +
-              '<div class="adm-secret"><code>' + esc(formatSecret(state.teamEnroll.secret)) + '</code>' +
-              '<button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-action="team-copy-key">' + ico('copy') + 'Copy key</button></div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="adm-actions" style="margin-top:.8rem"><button type="button" class="adm-btn adm-btn--quiet adm-btn--sm" data-action="team-hide-enroll">Hide team QR</button></div>';
-      } else {
-        enrollHtml = '<p class="adm-help">Share one authenticator entry with everyone who needs Overwatch. Each editor signs in with the 6-digit code and their own GitHub token.</p>' +
-          '<div class="adm-actions" style="margin-top:.8rem"><button type="button" class="adm-btn adm-btn--primary adm-btn--sm" data-action="team-enroll"' + (state.teamEnrollLoading ? ' disabled' : '') + '>' + ico('shield') + (state.teamEnrollLoading ? 'Loading…' : 'Show team QR & key') + '</button></div>' +
-          (state.teamError ? '<p class="adm-note adm-note--err" style="margin-top:.8rem">' + esc(state.teamError) + '</p>' : '');
-      }
-    } else {
-      enrollHtml = '<p class="adm-help">Team TOTP is not configured on this deployment yet. Add the <code>.github/workflows/overwatch-auth.yml</code> workflow and the <code>OVERWATCH_TOTP_SECRET</code> Actions secret (see <code>docs/cloudflare-setup.md</code>) to switch everyone to one team code, or deploy the Worker. This device is using its own authenticator key in the meantime.</p>';
-    }
-    var modePill = isGh ? 'GitHub TOTP active' : (state.shared ? 'Shared authenticator active' : 'Device-key mode');
-    var deviceMode = isGh ? 'GitHub Actions TOTP' : (state.shared ? 'Shared team session' : 'Device key');
-    var signInText = isGh
-      ? 'More than one person can use Overwatch at the same time. Everyone adds the same <strong>' + esc(C.labels.app) + '</strong> entry to Google Authenticator and signs in with the 6-digit code plus their own fine-grained GitHub token (' + esc(C.owner + '/' + C.repo) + ', Contents read and write). GitHub Actions verifies each code, so this works on GitHub Pages without a Worker.'
-      : 'More than one person can use Overwatch at the same time. Everyone adds the same <strong>' + esc(C.labels.app) + '</strong> entry to Google Authenticator, then signs in with their own fine-grained GitHub token (' + esc(C.owner + '/' + C.repo) + ', Contents read and write).';
+    var workflowUrl = 'https://github.com/' + C.owner + '/' + C.repo + '/actions/workflows/overwatch-auth.yml';
+    var lead = isGh
+      ? 'Overwatch is personal to this portfolio. The single <strong>' + esc(C.labels.app) + '</strong> entry is verified privately by the <strong>overwatch-auth</strong> GitHub Actions workflow against the <code>OVERWATCH_TOTP_SECRET</code> repository secret. Signing in always requires your 6-digit code plus a GitHub token with write access to ' + esc(C.owner + '/' + C.repo) + '. Nothing sensitive ships in the browser.'
+      : 'GitHub Actions TOTP is not available on this deployment right now, so this device uses its own authenticator key plus your GitHub token. Add <code>.github/workflows/overwatch-auth.yml</code> to the default branch and set the <code>OVERWATCH_TOTP_SECRET</code> Actions secret (see <code>docs/cloudflare-setup.md</code>) to switch to the GitHub-checked authenticator.';
+    var extra = isGh
+      ? '<p class="adm-help">New device? Add the <strong>' + esc(C.labels.app) + '</strong> setup key in Google Authenticator, then sign in with a code and your GitHub token. Codes are checked by GitHub Actions and a sign-in session lasts 10 minutes on this device.</p>' +
+        '<div class="adm-actions" style="margin-top:.8rem"><a class="adm-btn adm-btn--ghost adm-btn--sm" href="' + workflowUrl + '" target="_blank" rel="noopener noreferrer">' + ico('ext') + 'View auth workflow runs</a></div>'
+      : '';
     return '<div class="ow-section-head"><div>' +
-        '<h2 class="ow-section-title">Team Access</h2>' +
-        '<p class="ow-section-sub">One shared authenticator entry for every editor, with 10-minute sessions kept separately on each device.</p>' +
+        '<h2 class="ow-section-title">Access</h2>' +
+        '<p class="ow-section-sub">Personal sign-in and session for this device.</p>' +
       '</div>' +
-      '<span class="adm-pill ' + (state.shared ? 'adm-pill--mint' : 'adm-pill--warn') + '">' + modePill + '</span></div>' +
+      '<span class="adm-pill ' + (isGh ? 'adm-pill--mint' : 'adm-pill--warn') + '">' + (isGh ? 'GitHub TOTP active' : 'Device key') + '</span></div>' +
       '<div class="adm-stack">' +
         '<div class="adm-card">' +
-          '<div class="adm-card__head"><h3 class="adm-card__title">' + ico('shield') + 'Editor sign-in</h3></div>' +
-          '<p class="adm-help" style="margin-top:0">' + signInText + '</p>' +
-          '<div class="adm-divider"></div>' + enrollHtml +
+          '<div class="adm-card__head"><h3 class="adm-card__title">' + ico('shield') + 'How sign-in works</h3></div>' +
+          '<p class="adm-help" style="margin-top:0">' + lead + '</p>' + extra +
         '</div>' +
         '<div class="adm-card">' +
           '<div class="adm-card__head"><h3 class="adm-card__title">' + ico('key') + 'This device</h3></div>' +
           '<dl class="seo-kv">' +
-            '<div><dt>Mode:</dt><dd>' + deviceMode + '</dd></div>' +
+            '<div><dt>Mode:</dt><dd>' + (isGh ? 'GitHub Actions TOTP' : 'Device key') + '</dd></div>' +
             '<div><dt>Session ends:</dt><dd>' + esc(localTime || '—') + '</dd></div>' +
             '<div><dt>Repository:</dt><dd>' + esc(C.owner + '/' + C.repo) + ' · ' + esc(C.branch) + '</dd></div>' +
           '</dl>' +
@@ -938,7 +803,7 @@
     if (section === 'about') return aboutHtml();
     if (section === 'faq') return faqHtml();
     if (section === 'links') return linksHtml();
-    if (section === 'team') return teamHtml();
+    if (section === 'access') return accessHtml();
     return projectsHtml();
   }
 
@@ -1319,21 +1184,6 @@
     });
   }
 
-  function startTeamEnroll() {
-    if (state.teamEnrollLoading) return;
-    state.teamEnrollLoading = true;
-    state.teamError = '';
-    render();
-    var payload = state.sessionToken ? { session: state.sessionToken } : { token: state.token };
-    A.enrollTeam(payload).then(function (r) {
-      state.teamEnrollLoading = false;
-      if (!r.ok) { state.teamError = r.error || 'Could not load the team authenticator.'; render(); return; }
-      state.teamEnroll = { secret: r.secret, uri: r.uri };
-      state.teamError = '';
-      render();
-    });
-  }
-
   function copyText(text, okMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { A.toast(okMsg || 'Copied to clipboard.', 'ok'); })
@@ -1366,7 +1216,6 @@
 
     if (section) {
       state.section = section;
-      if (section === 'team') { state.teamError = ''; }
       render();
       return;
     }
@@ -1442,35 +1291,8 @@
     if (!action) return;
     switch (action) {
       /* gate */
-      case 'gate-show-code':
-        state.error = '';
-        state.gateView = 'code';
-        state.gateFocus = '[data-gate="code"]';
-        render();
-        break;
-      case 'gate-show-setup':
-        state.error = '';
-        state.enroll = null;
-        state.gateView = 'setup';
-        state.gateFocus = '[data-gate="setupToken"]';
-        render();
-        break;
-      case 'gate-back-team':
-        state.error = '';
-        state.gateView = 'team';
-        render();
-        break;
       case 'gate-unlock':
         unlockWithCode();
-        break;
-      case 'gate-enroll':
-        enrollTeam();
-        break;
-      case 'gate-enroll-continue':
-        state.error = '';
-        state.gateView = 'code';
-        state.gateFocus = '[data-gate="code"]';
-        render();
         break;
       case 'gate-local-start':
         startLocalSetup();
@@ -1503,11 +1325,9 @@
         state.error = '';
         render();
         break;
-      case 'gate-copy-secret': {
-        var sec = state.enroll && state.enroll.secret ? state.enroll.secret : (state.useExistingKey ? '' : state.localSetupSecret);
-        if (sec) copyText(sec, 'Authenticator key copied.');
+      case 'gate-copy-secret':
+        if (state.localSetupSecret) copyText(state.localSetupSecret, 'Authenticator key copied.');
         break;
-      }
       /* editor */
       case 'publish':
         publish();
@@ -1572,16 +1392,6 @@
       case 'edit-social':
         openSocialModal(Number(t.getAttribute('data-idx')));
         break;
-      case 'team-enroll':
-        startTeamEnroll();
-        break;
-      case 'team-hide-enroll':
-        state.teamEnroll = null;
-        render();
-        break;
-      case 'team-copy-key':
-        if (state.teamEnroll && state.teamEnroll.secret) copyText(state.teamEnroll.secret, 'Team key copied.');
-        break;
       case 'sign-out':
         signOut();
         break;
@@ -1641,8 +1451,6 @@
       if (t && t.getAttribute && t.getAttribute('data-gate') === 'code') {
         if (state.gateView === 'setupLocal') verifyLocalSetup();
         else if (state.gateView === 'code') unlockWithCode();
-      } else if (t && t.getAttribute && t.getAttribute('data-gate') === 'setupToken') {
-        enrollTeam();
       }
     }
     if (e.key === 'Enter' && state.modal && e.target && e.target.getAttribute && e.target.getAttribute('data-mbind')) {
@@ -1660,28 +1468,15 @@
     state.dirty = false;
     state.status = A.loadPublishStatus();
 
-    var workerStatus = A.fetchSharedStatus();
-    var ghTotp = workerStatus.then(function (workerShared) {
-      if (workerShared) return false;
-      return A.detectGitHubTotp();
-    });
-    Promise.all([workerStatus, ghTotp]).then(function (res) {
-      var workerShared = !!res[0];
-      var githubTotp = !workerShared && !!res[1];
-      state.shared = workerShared || githubTotp;
-      state.githubTotp = githubTotp;
+    A.detectGitHubTotp().then(function (ok) {
+      state.githubTotp = !!ok;
       if (state.token && (state.totpSecret || state.sessionToken) && state.exp > Date.now()) {
         startSessionWatch();
         enterEditor();
       } else {
-        if (state.shared) {
-          state.gateView = state.form && state.gateView === 'code' ? 'code' : 'team';
-        } else if (state.totpSecret) {
-          state.gateView = 'code';
-        } else {
-          state.gateView = 'setupIntro';
-        }
         state.active = false;
+        if (state.githubTotp || state.totpSecret) state.gateView = 'code';
+        else state.gateView = 'setupIntro';
         render();
       }
     });

@@ -1,7 +1,8 @@
 # Cloudflare Worker + static assets config for the portfolio.
 # Workers Builds: build command `npm run build`, then deploy `npx wrangler deploy`.
-# The Worker handles /api/track, /api/stats, /api/overwatch/*, /robots.txt and
-# /sitemap.xml, then serves the built static site from ./dist.
+# The Worker handles /api/track, /api/stats, /robots.txt and /sitemap.xml,
+# then serves the built static site from ./dist. Overwatch TOTP sign-in runs
+# through GitHub Actions (.github/workflows/overwatch-auth.yml).
 name = "portfolio"
 compatibility_date = "2026-12-16"
 main = "worker.js"

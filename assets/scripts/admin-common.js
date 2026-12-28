@@ -373,40 +373,7 @@
     return loop();
   }
 
-  /* ---- Worker endpoints --------------------------------------------------- */
-  function fetchSharedStatus() {
-    return fetch('/api/overwatch/status', { cache: 'no-store' }).then(function (res) {
-      var ct = res.headers.get('content-type') || '';
-      if (!res.ok || ct.indexOf('application/json') === -1) return false;
-      return res.json().then(function (j) { return !!(j && j.shared); });
-    }).catch(function () { return false; });
-  }
-  function verifyTeamCode(code) {
-    return fetch('/api/overwatch/verify', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code })
-    }).then(function (res) {
-      var ct = res.headers.get('content-type') || '';
-      if (ct.indexOf('application/json') === -1) return { ok: false, error: 'Team authenticator service is unavailable.' };
-      return res.json().then(function (j) {
-        if (j && j.ok) return { ok: true, token: j.token, expiresAt: j.expiresAt };
-        if (j && j.error === 'wrong_code') return { ok: false, error: 'That code is not valid. Check the time on your phone and try again.' };
-        if (j && j.error === 'not_configured') return { ok: false, error: 'Team mode is not configured on this Worker yet.' };
-        return { ok: false, error: 'Could not verify that code. Try again.' };
-      });
-    }).catch(function () { return { ok: false, error: 'Team authenticator service is unavailable right now.' }; });
-  }
-  function enrollTeam(payload) {
-    return fetch('/api/overwatch/enroll', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {})
-    }).then(function (res) {
-      return res.json().catch(function () { return null; }).then(function (j) {
-        if (j && j.ok && j.secret) return { ok: true, secret: j.secret, uri: j.uri };
-        if (j && j.error === 'not_configured') return { ok: false, error: 'Team mode is not configured on this Worker yet.' };
-        if (j && j.error === 'unauthorized') return { ok: false, error: 'That GitHub token does not have write access to ' + C.owner + '/' + C.repo + '.' };
-        return { ok: false, error: 'Could not load the team authenticator.' };
-      });
-    }).catch(function () { return { ok: false, error: 'Team authenticator service is unavailable right now.' }; });
-  }
+  /* ---- Worker endpoints (traffic stats + build fingerprint) --------------- */
   function fetchLiveVersion() {
     return fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (res) {
       var ct = res.headers.get('content-type') || '';
@@ -507,7 +474,7 @@
     generateTotpSecret: generateTotpSecret, verifyTotp: verifyTotp, totpUri: totpUri, qrSvg: qrSvg,
     verifyGitHubToken: verifyGitHubToken, ghGetFile: ghGetFile, ghGetContent: ghGetContent, ghGetSha: ghGetSha, ghPutFile: ghPutFile,
     detectGitHubTotp: detectGitHubTotp, dispatchGitHubAuth: dispatchGitHubAuth, pollGitHubAuth: pollGitHubAuth,
-    fetchSharedStatus: fetchSharedStatus, verifyTeamCode: verifyTeamCode, enrollTeam: enrollTeam, fetchLiveVersion: fetchLiveVersion,
+    fetchLiveVersion: fetchLiveVersion,
     readAuth: readAuth, isUnlocked: isUnlocked, isSeoUnlocked: isSeoUnlocked,
     saveToken: saveToken, saveSession: saveSession, saveTotp: saveTotp, clearAuth: clearAuth, signOut: signOut,
     loadDrafts: loadDrafts, saveDrafts: saveDrafts, clearDrafts: clearDrafts,
