@@ -559,7 +559,7 @@
       (err ? '' : '<div class="ow-status__bar" aria-hidden="true"><span class="ow-status__fill" style="width:' + pct + '%"></span></div>') +
       '<div class="ow-status__steps" aria-hidden="true">' +
         '<span class="' + (githubDone ? 'is-done' : '') + '">' + ico(githubDone ? 'check' : 'clock') + 'GitHub commit</span>' +
-        '<span class="' + ((st.stage === 'deploying' || live) ? 'is-done' : '') + '">' + ico((st.stage === 'deploying' || live) ? 'check' : 'clock') + 'Cloudflare deploy</span>' +
+        '<span class="' + ((st.stage === 'deploying' || live) ? 'is-done' : '') + '">' + ico((st.stage === 'deploying' || live) ? 'check' : 'clock') + 'Site deploy</span>' +
         '<span class="' + (live ? 'is-done' : '') + '">' + ico(live ? 'check' : 'clock') + 'Live</span>' +
       '</div>' +
       '<div class="ow-status__actions">' + actions + '</div>' +
@@ -816,7 +816,7 @@
         '<div>' +
           '<p class="adm-kicker">In-site CMS</p>' +
           '<h1 class="adm-title">Portfolio Overwatch</h1>' +
-          '<p class="adm-lede">Edit projects, the About chapter, FAQ and contact links. Publishing commits to <span class="adm-mono">' + esc(C.owner + '/' + C.repo) + '</span> and redeploys through Cloudflare.</p>' +
+          '<p class="adm-lede">Edit projects, the About chapter, FAQ and contact links. Publishing commits to <span class="adm-mono">' + esc(C.owner + '/' + C.repo) + '</span> on GitHub.</p>' +
         '</div>' +
         '<div class="ow-publish">' + dirtyBadge() + publishBtn('adm-btn adm-btn--primary') + '</div>' +
       '</div>' +
@@ -1083,7 +1083,7 @@
         if (matches) {
           state.status = Object.assign({}, state.status, {
             stage: 'live', progress: 100, title: 'Live',
-            detail: 'Cloudflare is serving this commit (' + shortSha + ').',
+            detail: 'The live site is serving this commit (' + shortSha + ').',
             githubDone: true, cloudflareDone: true, finishedAt: Date.now(), commitSha: sha, commitUrl: commitUrl || state.status.commitUrl
           });
           A.savePublishStatus(null);
@@ -1095,7 +1095,7 @@
         if (elapsed >= 90) {
           state.status = Object.assign({}, state.status, {
             stage: 'deploying', progress: 90,
-            detail: 'Committed to GitHub. Cloudflare is still deploying after ' + elapsed + 's; this can take a minute. Use Check live status again shortly.',
+            detail: 'Committed to GitHub. The live site has not reported this commit after ' + elapsed + 's. On Cloudflare the build may still be running; on GitHub Pages, rebuild and publish dist/ to keemyhas.github.io to update the live site.',
             commitSha: sha, commitUrl: commitUrl || state.status.commitUrl
           });
           A.savePublishStatus(state.status);
@@ -1104,7 +1104,7 @@
         }
         state.status = Object.assign({}, state.status, {
           stage: 'deploying', progress: Math.min(92, 65 + Math.round(elapsed / 3)),
-          detail: 'Waiting for Cloudflare to redeploy the live site… (' + elapsed + 's)',
+          detail: 'Waiting for the live site to report this commit… (' + elapsed + 's)',
           githubDone: true, cloudflareDone: false, commitSha: sha, commitUrl: commitUrl || state.status.commitUrl
         });
         A.savePublishStatus(state.status);
@@ -1156,7 +1156,7 @@
       if (res && res.sha) {
         state.status = {
           stage: 'deploying', progress: 65, title: 'Committed to GitHub',
-          detail: 'Waiting for Cloudflare to redeploy the live site…',
+          detail: 'Waiting for the live site to redeploy…',
           githubDone: true, cloudflareDone: false, commitSha: res.sha, commitUrl: res.htmlUrl,
           startedAt: Date.now()
         };
@@ -1164,7 +1164,7 @@
       } else {
         state.status = {
           stage: 'live', progress: 100, title: 'Published',
-          detail: 'Committed to GitHub. Cloudflare will redeploy the live site from this commit.',
+          detail: 'Committed to GitHub. Refresh the live build (Cloudflare deploy or GitHub Pages publish of dist/) to serve this commit.',
           githubDone: true, cloudflareDone: false, commitUrl: res && res.htmlUrl, startedAt: Date.now(), finishedAt: Date.now()
         };
         A.savePublishStatus(null);
