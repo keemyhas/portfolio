@@ -41,6 +41,7 @@
     var lastT = 0;
     var mediaReveal = -1;
     var LAST_FILL = -1;
+    var lastRingDash = '';
 
     // Phase windows along the scroll progress.
     var RING_START = 0.50, RING_END = 0.74;
@@ -72,8 +73,32 @@
     var BAND_IN = 0.55;         // and the inner edge in (keeps the picture clear)
     var WAVE_MAX = 12;          // clamp on the summed swell
 
-    // Measure the frame ring (phase 2) once.
-    var ringLen = ringPath.getTotalLength();
+    // Centerline of the drawn blob ring (.ring-path: a 68..932 x 300..825 rounded
+    // rect, radius 28, starting at the top-right seam). Sampled analytically so
+    // blob positions never call SVG getPointAtLength(), which forced a layout
+    // on every call and ran this scene at 15fps on throttled CPUs.
+    var RING = (function () {
+      var segs = [
+        { arc: false, x0: 866, y0: 300, x1: 96, y1: 300, nx: 0, ny: -1 },
+        { arc: true, cx: 96, cy: 328, r: 28, a0: -Math.PI / 2, a1: -Math.PI },
+        { arc: false, x0: 68, y0: 328, x1: 68, y1: 797, nx: -1, ny: 0 },
+        { arc: true, cx: 96, cy: 797, r: 28, a0: Math.PI, a1: Math.PI / 2 },
+        { arc: false, x0: 96, y0: 825, x1: 904, y1: 825, nx: 0, ny: 1 },
+        { arc: true, cx: 904, cy: 797, r: 28, a0: Math.PI / 2, a1: 0 },
+        { arc: false, x0: 932, y0: 797, x1: 932, y1: 328, nx: 1, ny: 0 },
+        { arc: true, cx: 904, cy: 328, r: 28, a0: 0, a1: -Math.PI / 2 },
+        { arc: false, x0: 904, y0: 300, x1: 866, y1: 300, nx: 0, ny: -1 }
+      ];
+      var acc = 0;
+      for (var i = 0; i < segs.length; i++) {
+        var g = segs[i];
+        g.s0 = acc;
+        g.len = g.arc ? g.r * Math.abs(g.a1 - g.a0)
+          : Math.sqrt((g.x1 - g.x0) * (g.x1 - g.x0) + (g.y1 - g.y0) * (g.y1 - g.y0));
+        acc += g.len;
+      }
+      return { segs: segs, total: acc };
+    })();
 
     // Ink frame rail centreline: rounded rect 73..927 x 305..820, radius 23.
     var RAIL = (function () {
@@ -228,15 +253,27 @@
       return sw;
     }
 
-    // Point and normal on the phase-2 ring at fraction f.
+    // Point and outward normal on the phase-2 ring at fraction f, by walking the
+    // analytic segment table. O(1) arithmetic; no DOM reads, no forced layout.
     function ringPoint(f) {
-      var l = c01(f) * ringLen;
-      var p = ringPath.getPointAtLength(l);
-      var a = ringPath.getPointAtLength(Math.max(0, l - 1.5));
-      var b = ringPath.getPointAtLength(Math.min(ringLen, l + 1.5));
-      var tx = b.x - a.x, ty = b.y - a.y;
-      var n = Math.sqrt(tx * tx + ty * ty) || 1;
-      return { x: p.x, y: p.y, nx: -ty / n, ny: tx / n };
+      var s = c01(f) * RING.total;
+      for (var i = 0; i < RING.segs.length; i++) {
+        var g = RING.segs[i];
+        if (s <= g.s0 + g.len || i === RING.segs.length - 1) {
+          var u = c01((s - g.s0) / g.len);
+          if (g.arc) {
+            var a = g.a0 + (g.a1 - g.a0) * u;
+            var ca = Math.cos(a), sa = Math.sin(a);
+            return { x: g.cx + g.r * ca, y: g.cy + g.r * sa, nx: ca, ny: sa };
+          }
+          return {
+            x: g.x0 + (g.x1 - g.x0) * u,
+            y: g.y0 + (g.y1 - g.y0) * u,
+            nx: g.nx,
+            ny: g.ny
+          };
+        }
+      }
     }
 
     function applyMediaReveal(rv) {
@@ -481,11 +518,12 @@
           d.pinch = smooth(c01(1 - (due - dripClock) / RELEASE_LEAD));
         }
 
-        // Heavy drop: bulb stretches and breathes. Dripping trails carry droplets at
-        // half size (d.scale = 0.5); the trail on the frame stays full size.
+        // Heavy drop: bulb stretches. No idle breathing here: every write inside
+        // the goo filter re-rasterises it, so the head only moves when it has a
+        // reason to (swelling, pinching, letting go).
         var rs = d.r * d.scale;
-        var ryBase = rs * (1.06 + 0.30 * moving + 0.03 * Math.sin(time * 1.8 + d.phase));
-        var rxBase = rs * (0.94 - 0.12 * moving + 0.02 * Math.cos(time * 1.4 + d.phase));
+        var ryBase = rs * (1.06 + 0.30 * moving);
+        var rxBase = rs * (0.94 - 0.12 * moving);
         d.ryBase = ryBase;
 
         // Swelling head: s runs 0 (fresh nub at the recoiled trail tip) -> 1 (full drop).
@@ -511,26 +549,48 @@
         var neckW = (contact ? 6.2 : 2.4) * (1 - 0.25 * p);
         var tl = contact ? 30 : 18;
 
-        d.stem.setAttribute('d', trailPath(bx, endY, tl, neckW));
+        // Only touch the DOM when a value actually changed. Each write inside a
+        // filtered group makes the browser re-rasterise the whole goo pass, so
+        // holding still when a drip is at rest keeps the scene cheap.
+        var stemD = trailPath(bx, endY, tl, neckW);
+        if (d.lastStem !== stemD) {
+          d.stem.setAttribute('d', stemD);
+          d.lastStem = stemD;
+        }
 
         // The head is a hanging teardrop: sharp point growing straight out of the
         // neck of the trail, round belly below.
-        d.headEl.setAttribute('d', tearPath(bx, bulbCy, rx, ry));
+        var headD = tearPath(bx, bulbCy, rx, ry);
+        if (d.lastHead !== headD) {
+          d.headEl.setAttribute('d', headD);
+          d.lastHead = headD;
+        }
 
         // Wet gloss crescent and a small specular glint, scaled with the swelling head.
         var g = glosses[i];
         if (g) {
           var gs = d.scale * swell * (1 + 0.28 * p);
           var gy = bulbCy + ry * (contact ? -0.22 : 0.2);
-          g.setAttribute('transform',
-            'translate(' + bx.toFixed(2) + ' ' + gy.toFixed(2) + ') scale(' + gs.toFixed(3) + ')');
+          var glossT = 'translate(' + bx.toFixed(2) + ' ' + gy.toFixed(2) + ') scale(' + gs.toFixed(3) + ')';
+          if (d.lastGloss !== glossT) {
+            g.setAttribute('transform', glossT);
+            d.lastGloss = glossT;
+          }
         }
         var sp = spotEls[i];
         if (sp) {
-          sp.setAttribute('cx', (bx - rx * 0.42).toFixed(2));
-          sp.setAttribute('cy', (bulbCy - ry * 0.26).toFixed(2));
-          sp.setAttribute('rx', Math.max(0, rx * 0.11).toFixed(2));
-          sp.setAttribute('ry', Math.max(0, ry * 0.22).toFixed(2));
+          var scx = (bx - rx * 0.42).toFixed(2);
+          var scy = (bulbCy - ry * 0.26).toFixed(2);
+          var srx = Math.max(0, rx * 0.11).toFixed(2);
+          var sry = Math.max(0, ry * 0.22).toFixed(2);
+          var spotKey = scx + ' ' + scy + ' ' + srx + ' ' + sry;
+          if (d.lastSpot !== spotKey) {
+            sp.setAttribute('cx', scx);
+            sp.setAttribute('cy', scy);
+            sp.setAttribute('rx', srx);
+            sp.setAttribute('ry', sry);
+            d.lastSpot = spotKey;
+          }
         }
 
         d.bx = bx;
@@ -542,17 +602,37 @@
 
       // ---- 3. Ink runs around the picture frame ----
       var ringP = c01((shift - RING_START) / (RING_END - RING_START));
-      ringPath.style.strokeDasharray = '1 1';
-      ringPath.style.strokeDashoffset = (1 - ringP).toFixed(4);
+      var ringDash = (1 - ringP).toFixed(4);
+      if (lastRingDash !== ringDash) {
+        lastRingDash = ringDash;
+        ringPath.style.strokeDasharray = '1 1';
+        ringPath.style.strokeDashoffset = ringDash;
+      }
       for (var r = 0; r < ringBlobs.length; r++) {
         var rb = ringBlobs[r];
-        var prog = Math.min(rb.f, ringP);
+        // The wobble only runs while the ink ring is still being drawn. Once the
+        // ring has settled the blobs rest where they are, so the goo filter
+        // around them is not re-rastered on idle frames.
+        var live = ringP < 0.999;
+        var prog = ringP < rb.f ? ringP : rb.f;
         var q = ringPoint(prog);
-        var off = Math.sin(time * 0.95 + rb.phase) * rb.amp * (0.35 + 0.65 * ringP);
-        var rr = rb.r * (1 + 0.08 * Math.sin(time * 1.5 + rb.phase));
-        rb.el.setAttribute('cx', (q.x + q.nx * off).toFixed(2));
-        rb.el.setAttribute('cy', (q.y + q.ny * off).toFixed(2));
-        rb.el.setAttribute('r', rr.toFixed(2));
+        var off = live ? Math.sin(time * 0.95 + rb.phase) * rb.amp * (0.35 + 0.65 * ringP) : 0;
+        var rr = rb.r * (1 + (live ? 0.08 * Math.sin(time * 1.5 + rb.phase) : 0));
+        var bcx = (q.x + q.nx * off).toFixed(2);
+        var bcy = (q.y + q.ny * off).toFixed(2);
+        var brr = rr.toFixed(2);
+        if (rb.lastCx !== bcx) {
+          rb.el.setAttribute('cx', bcx);
+          rb.lastCx = bcx;
+        }
+        if (rb.lastCy !== bcy) {
+          rb.el.setAttribute('cy', bcy);
+          rb.lastCy = bcy;
+        }
+        if (rb.lastR !== brr) {
+          rb.el.setAttribute('r', brr);
+          rb.lastR = brr;
+        }
       }
 
       // ---- 4. Frame fills with ink, halfway, before the picture appears ----
